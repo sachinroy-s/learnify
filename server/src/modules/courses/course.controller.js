@@ -67,3 +67,13 @@ export const submitCourse = asyncHandler(async (req, res) => {
   const course = await courseService.submitCourseForReview(req.params.courseId, req.user);
   return sendResponse(res, { message: 'Course submitted for admin review', data: { course } });
 });
+
+
+export const submitReview = asyncHandler(async (req, res) => {
+  const review = await reviewService.upsertCourseReview(
+    req.user._id,
+    req.params.courseId,
+    req.body
+  );
+  return sendResponse(res, { statusCode: 201, message: 'Review saved', data: { review } });
+});

@@ -1,0 +1,115 @@
+import { describe, it, expect, vi } from 'vitest';
+import request from 'supertest';
+import jwt from 'jsonwebtoken';
+import { env } from '../src/config/env.js';
+
+const mockUsers = [
+  { _id: 'admin_1', name: 'Admin', email: 'admin@test.com', role: 'admin', accountStatus: 'active' },
+  { _id: 'stud_1', name: 'Student', email: 'stud@test.com', role: 'student', accountStatus: 'active' },
+];
+
+const mockApp = {
+  _id: 'app_1',
+  user: 'stud_1',
+  headline: 'Senior Dev',
+  bio: 'Teaching MERN stack.',
+  status: 'pending',
+  save: vi.fn(async function () {
+    return this;
+  }),
+};
+
+const mockCourse = {
+  _id: 'course_p1',
+  title: 'Pending Course',
+  instructor: 'stud_1',
+  status: 'pending_review',
+  save: vi.fn(async function () {
+    return this;
+  }),
+};
+
+vi.mock('../src/modules/users/user.model.js', () => ({
+  User: {
+    findById: vi.fn((id) => ({
+      select: vi.fn(async () => mockUsers.find((u) => u._id === id) || null),
+    })),
+    findByIdAndUpdate: vi.fn(async (id, update) => {
+      const u = mockUsers.find((x) => x._id === id);
+      if (u) Object.assign(u, update);
+      return u;
+    }),
+    countDocuments: vi.fn(async () => 1),
+    find: vi.fn(() => ({
+      select: vi.fn().mockReturnThis(),
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn(() => ({ lean: vi.fn(async () => []) })),
+    })),
+  },
+}));
+
+vi.mock('../src/modules/instructors/instructorApplication.model.js', () => ({
+  InstructorApplication: {
+    findById: vi.fn(async (id) => (id === 'app_1' ? mockApp : null)),
+    countDocuments: vi.fn(async () => 1),
+  },
+}));
+
+vi.mock('../src/modules/courses/course.model.js', () => ({
+  Course: {
+    findById: vi.fn(async (id) => (id === 'course_p1' ? mockCourse : null)),
+    countDocuments: vi.fn(async () => 1),
+  },
+}));
+
+vi.mock('../src/modules/notifications/notification.model.js', () => ({
+  Notification: { create: vi.fn(async (d) => d) },
+}));
+
+vi.mock('../src/modules/admin/auditLog.model.js', () => ({
+  AuditLog: { create: vi.fn(async (d) => d) },
+}));
+
+vi.mock('../src/modules/enrollments/enrollment.model.js', () => ({
+  Enrollment: { countDocuments: vi.fn(async () => 0) },
+}));
+
+vi.mock('../src/modules/payments/payment.model.js', () => ({
+  Payment: { aggregate: vi.fn(async () => []) },
+}));
+
+import app from '../src/app.js';
+
+function cookieFor(user) {
+  const token = jwt.sign({ sub: user._id, role: user.role }, env.JWT_ACCESS_SECRET, { expiresIn: '15m' });
+  return `accessToken=${token}`;
+}
+
+describe('Admin Governance & RBAC', () => {
+  it('blocks non-admin student from /api/v1/admin/stats (403)', async () => {
+    const res = await request(app).get('/api/v1/admin/stats').set('Cookie', cookieFor(mockUsers[1]));
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('FORBIDDEN');
+  });
+
+  it('allows admin to approve an instructor application and promotes user role', async () => {
+    const res = await request(app)
+      .patch('/api/v1/admin/instructor-applications/app_1/review')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({ status: 'approved' });
+
+    expect(res.status).toBe(200);
+    expect(mockApp.status).toBe('approved');
+    expect(mockUsers[1].role).toBe('instructor');
+  });
+
+  it('requires rejectionReason when admin rejects a course', async () => {
+    const res = await request(app)
+      .patch('/api/v1/admin/courses/course_p1/moderate')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({ status: 'rejected', rejectionReason: '' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('REASON_REQUIRED');
+  });
+});

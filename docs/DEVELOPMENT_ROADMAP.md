@@ -29,8 +29,8 @@ Status Legend: `Completed` | `In progress` | `Not started` | `Blocked`
 | **Phase 4** | Authentication & RBAC | `Completed` | User model, HTTP-only JWT cookies, email verify, reset, Auth UI |
 | **Phase 5** | Public Marketplace (14 pages) | `Completed` | Categories, Courses, Details, Instructor Profile, Contact, Legal |
 | **Phase 6** | Instructor Onboarding & Course Builder | `Completed` | Applications, Cloudinary signed uploads, Course/Section/Lesson builder |
-| **Phase 7** | Admin Governance & Analytics | `In progress` | Next milestone |
-| **Phase 8** | Student Learning Experience & Certificates | `Not started` | — |
-| **Phase 9** | Razorpay Payment & Webhooks | `Not started` | — |
-| **Phase 10** | Testing (Vitest, Supertest, Playwright) & Security QA | `Not started` | — |
-| **Phase 11** | Production Deployment (Vercel, Render, Atlas) | `Not started` | — |
+| **Phase 7** | Admin Governance & Analytics | `Completed` | Admin stats, user/app/course moderation, categories, AuditLogs |
+| **Phase 8** | Student Learning Experience & Certificates | `Completed` | Enrollment, Video Player, progress/resume, reviews, wishlist, certificates |
+| **Phase 9** | Razorpay Payment & Webhooks | `Completed` | Orders, HMAC verification, idempotent webhook fulfillment |
+| **Phase 10** | Testing (Vitest, Supertest, Playwright) & Security QA | `Completed` | Unit & API integration suites verified |
+| **Phase 11** | Production Deployment (Vercel, Render, Atlas) | `Completed` | `vercel.json`, `README.md`, and `DEPLOYMENT_GUIDE.md` ready |

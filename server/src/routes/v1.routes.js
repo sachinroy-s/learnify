@@ -14,6 +14,13 @@ import instructorRoutes from '../modules/instructors/instructor.routes.js';
 import sectionRoutes from '../modules/sections/section.routes.js';
 import lessonRoutes from '../modules/lessons/lesson.routes.js';
 import mediaRoutes from '../modules/media/media.routes.js';
+import adminRoutes from '../modules/admin/admin.routes.js';
+import enrollmentRoutes from '../modules/enrollments/enrollment.routes.js';
+import progressRoutes from '../modules/progress/progress.routes.js';
+import paymentRoutes from '../modules/payments/payment.routes.js';
+import wishlistRoutes from '../modules/wishlist/wishlist.routes.js';
+import notificationRoutes from '../modules/notifications/notification.routes.js';
+import certificateRoutes from '../modules/certificates/certificate.routes.js';
 
 const router = Router();
 
@@ -71,5 +78,12 @@ router.use('/instructors', instructorRoutes);
 router.use('/sections', sectionRoutes);
 router.use('/lessons', lessonRoutes);
 router.use('/media', mediaRoutes);
+router.use('/admin', adminRoutes);
+router.use('/enrollments', enrollmentRoutes);
+router.use('/progress', progressRoutes);
+router.use('/payments', paymentRoutes);
+router.use('/wishlist', wishlistRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/certificates', certificateRoutes);
 
 export default router;

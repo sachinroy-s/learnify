@@ -49,6 +49,19 @@ export function PublicLayout() {
           <div className="hidden items-center gap-3 md:flex">
             {isAuthenticated ? (
               <>
+                <Link
+                  to={
+                    user.role === 'admin'
+                      ? '/admin'
+                      : user.role === 'instructor'
+                        ? '/instructor'
+                        : '/student'
+                  }
+                >
+                  <Button variant="ghost" size="sm">
+                    Dashboard
+                  </Button>
+                </Link>
                 <Badge variant="primary" className="capitalize">
                   {user.role}
                 </Badge>

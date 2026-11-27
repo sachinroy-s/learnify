@@ -52,6 +52,7 @@ router.post(
 
 // Public parameterized routes (keep after specific routes)
 router.get('/:courseId/reviews', courseController.getCourseReviews);
+router.post('/:courseId/reviews', verifyJWT, courseController.submitReview);
 router.get('/:slug', courseController.getCourseBySlug);
 
 export default router;

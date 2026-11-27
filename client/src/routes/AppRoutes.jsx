@@ -1,5 +1,18 @@
 import { Route, Routes } from 'react-router-dom';
-import { BookOpen, LayoutDashboard, PlusCircle } from 'lucide-react';
+import {
+  Award,
+  Bell,
+  BookOpen,
+  CreditCard,
+  FileCheck2,
+  FolderTree,
+  Heart,
+  LayoutDashboard,
+  PlusCircle,
+  ShieldAlert,
+  User as UserIcon,
+  Users,
+} from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { ProtectedRoute, RoleRoute } from '@/routes/ProtectedRoute';
@@ -20,7 +33,29 @@ import { ApplyInstructorPage } from '@/pages/instructor/ApplyInstructorPage';
 import { InstructorDashboardPage } from '@/pages/instructor/InstructorDashboardPage';
 import { InstructorCoursesPage } from '@/pages/instructor/InstructorCoursesPage';
 import { CourseBuilderPage } from '@/pages/instructor/CourseBuilderPage';
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
+import { AdminApplicationsPage } from '@/pages/admin/AdminApplicationsPage';
+import { AdminCoursesPage } from '@/pages/admin/AdminCoursesPage';
+import { AdminCategoriesPage } from '@/pages/admin/AdminCategoriesPage';
+import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
+import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage';
+import { VideoPlayerPage } from '@/pages/student/VideoPlayerPage';
+import { WishlistPage } from '@/pages/student/WishlistPage';
+import { CertificatesPage } from '@/pages/student/CertificatesPage';
+import { NotificationsPage } from '@/pages/student/NotificationsPage';
+import { ProfilePage } from '@/pages/student/ProfilePage';
+import { PaymentHistoryPage } from '@/pages/student/PaymentHistoryPage';
 import { EmptyState } from '@/components/common/EmptyState';
+
+const STUDENT_NAV = [
+  { to: '/student', label: 'My Learning', icon: BookOpen, end: true },
+  { to: '/student/wishlist', label: 'Wishlist', icon: Heart },
+  { to: '/student/certificates', label: 'Certificates', icon: Award },
+  { to: '/student/payments', label: 'Payments', icon: CreditCard },
+  { to: '/student/notifications', label: 'Notifications', icon: Bell },
+  { to: '/student/profile', label: 'Profile', icon: UserIcon },
+];
 
 const INSTRUCTOR_NAV = [
   { to: '/instructor', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -28,13 +63,19 @@ const INSTRUCTOR_NAV = [
   { to: '/instructor/courses/new', label: 'Create Course', icon: PlusCircle },
 ];
 
-function PlaceholderPage({ title }) {
+const ADMIN_NAV = [
+  { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/users', label: 'Users', icon: Users },
+  { to: '/admin/applications', label: 'Instructor Apps', icon: FileCheck2 },
+  { to: '/admin/courses', label: 'Courses', icon: BookOpen },
+  { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+  { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
+];
+
+function NotFoundPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-      <EmptyState
-        title={title}
-        description="This page is scaffolded and will be implemented in the upcoming milestone."
-      />
+      <EmptyState title="404 — Page Not Found" description="The page you requested does not exist." />
     </div>
   );
 }
@@ -42,6 +83,7 @@ function PlaceholderPage({ title }) {
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Public Website */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/explore" element={<ExploreCoursesPage />} />
@@ -61,18 +103,44 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/teach" element={<ApplyInstructorPage />} />
         </Route>
-        <Route path="*" element={<PlaceholderPage title="404 — Page Not Found" />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
+      {/* Student Dashboard & Video Player */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/learn/:courseId" element={<VideoPlayerPage />} />
+        <Route element={<DashboardLayout title="Student Learning Hub" navItems={STUDENT_NAV} />}>
+          <Route path="/student" element={<StudentDashboardPage />} />
+          <Route path="/student/wishlist" element={<WishlistPage />} />
+          <Route path="/student/certificates" element={<CertificatesPage />} />
+          <Route path="/student/payments" element={<PaymentHistoryPage />} />
+          <Route path="/student/notifications" element={<NotificationsPage />} />
+          <Route path="/student/profile" element={<ProfilePage />} />
+        </Route>
+      </Route>
+
+      {/* Instructor Studio */}
       <Route element={<ProtectedRoute />}>
         <Route element={<RoleRoute allowedRoles={['instructor', 'admin']} />}>
-          <Route
-            element={<DashboardLayout title="Instructor Studio" navItems={INSTRUCTOR_NAV} />}
-          >
+          <Route element={<DashboardLayout title="Instructor Studio" navItems={INSTRUCTOR_NAV} />}>
             <Route path="/instructor" element={<InstructorDashboardPage />} />
             <Route path="/instructor/courses" element={<InstructorCoursesPage />} />
             <Route path="/instructor/courses/new" element={<CourseBuilderPage />} />
             <Route path="/instructor/courses/:courseId" element={<CourseBuilderPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Admin Governance Console */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<RoleRoute allowedRoles={['admin']} />}>
+          <Route element={<DashboardLayout title="Admin Console" navItems={ADMIN_NAV} />}>
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/applications" element={<AdminApplicationsPage />} />
+            <Route path="/admin/courses" element={<AdminCoursesPage />} />
+            <Route path="/admin/categories" element={<AdminCategoriesPage />} />
+            <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
           </Route>
         </Route>
       </Route>

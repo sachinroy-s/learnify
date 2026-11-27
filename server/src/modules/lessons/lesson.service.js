@@ -55,3 +55,38 @@ export async function reorderLessons(sectionId, user, orderedIds) {
     await Lesson.bulkWrite(ops);
   }
 }
+
+
+import { Enrollment } from '../enrollments/enrollment.model.js';
+import { getSignedDeliveryUrl } from '../../config/cloudinary.js';
+
+export async function getPlayableLesson(lessonId, user) {
+  const lesson = await Lesson.findById(lessonId).lean();
+  if (!lesson) throw new AppError('Lesson not found', 404, 'LESSON_NOT_FOUND');
+
+  if (!lesson.isPreview) {
+    if (!user) {
+      throw new AppError('Authentication required to view this lesson', 401, 'UNAUTHORIZED');
+    }
+    const isAdmin = user.role === 'admin';
+    if (!isAdmin) {
+      const enrollment = await Enrollment.findOne({
+        student: user._id,
+        course: lesson.course,
+        enrollmentStatus: 'active',
+      }).lean();
+      if (!enrollment) {
+        throw new AppError('Enroll in this course to access this lesson', 403, 'NOT_ENROLLED');
+      }
+    }
+  }
+
+  const signedVideoUrl = lesson.videoPublicId
+    ? getSignedDeliveryUrl({ publicId: lesson.videoPublicId, resourceType: 'video' })
+    : null;
+
+  return {
+    ...lesson,
+    playbackUrl: signedVideoUrl || lesson.videoUrl,
+  };
+}

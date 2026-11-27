@@ -1,9 +1,12 @@
 import { Router } from 'express';
-import { requireRole, verifyJWT } from '../../middleware/auth.middleware.js';
+import { optionalAuth, requireRole, verifyJWT } from '../../middleware/auth.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as lessonController from './lesson.controller.js';
 
 const router = Router();
+
+// Protected/preview playback endpoint (before instructor-only middleware)
+router.get('/:lessonId/play', optionalAuth, lessonController.playLesson);
 
 router.use(verifyJWT, requireRole('instructor', 'admin'));
 

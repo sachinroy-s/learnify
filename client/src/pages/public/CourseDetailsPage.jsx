@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { Check, Clock, Globe, PlayCircle, Star, Users, X } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Clock, Globe, Heart, PlayCircle, Star, Users, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { marketplaceService } from '@/services/marketplace.service';
+import { studentService } from '@/services/student.service';
+import { loadRazorpayScript, paymentService } from '@/services/payment.service';
+import { useAuth } from '@/features/auth/AuthContext';
 import { formatDuration, formatINR } from '@/utils/formatters';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -11,11 +15,22 @@ import { CurriculumAccordion } from '@/components/courses/CurriculumAccordion';
 
 export function CourseDetailsPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { isAuthenticated, user } = useAuth();
   const [previewLesson, setPreviewLesson] = useState(null);
+  const [enrolling, setEnrolling] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['course', slug],
     queryFn: () => marketplaceService.getCourseBySlug(slug),
+  });
+
+  const courseId = data?.course?._id;
+  const { data: enrollmentData } = useQuery({
+    queryKey: ['enrollment', courseId],
+    queryFn: () => studentService.checkEnrollment(courseId),
+    enabled: Boolean(isAuthenticated && courseId),
   });
 
   if (isLoading) {
@@ -45,6 +60,72 @@ export function CourseDetailsPage() {
     course.discountPrice !== undefined &&
     course.discountPrice < course.price;
   const effectivePrice = hasDiscount ? course.discountPrice : course.price;
+  const isEnrolled = enrollmentData?.isEnrolled;
+
+  const handleEnrollOrBuy = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    if (isEnrolled) {
+      navigate(`/learn/${course._id}`);
+      return;
+    }
+
+    setEnrolling(true);
+    try {
+      if (effectivePrice === 0) {
+        await studentService.enrollFree(course._id);
+        toast.success('Enrolled! Starting course...');
+        queryClient.invalidateQueries({ queryKey: ['enrollment', course._id] });
+        navigate(`/learn/${course._id}`);
+      } else {
+        const loaded = await loadRazorpayScript();
+        if (!loaded) {
+          toast.error('Unable to load Razorpay checkout.');
+          return;
+        }
+        const order = await paymentService.createOrder(course._id);
+        const rzp = new window.Razorpay({
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: 'Learnify',
+          description: order.courseTitle,
+          order_id: order.orderId,
+          prefill: { name: user?.name, email: user?.email },
+          handler: async (response) => {
+            try {
+              await paymentService.verifyPayment(response);
+              toast.success('Payment verified! Course unlocked.');
+              queryClient.invalidateQueries({ queryKey: ['enrollment', course._id] });
+              navigate(`/learn/${course._id}`);
+            } catch (verifyErr) {
+              toast.error(verifyErr.response?.data?.message || 'Payment verification failed');
+            }
+          },
+        });
+        rzp.open();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to process enrollment');
+    } finally {
+      setEnrolling(false);
+    }
+  };
+
+  const handleWishlist = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    try {
+      await studentService.addToWishlist(course._id);
+      toast.success('Added to your wishlist');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to update wishlist');
+    }
+  };
 
   return (
     <div>
@@ -102,11 +183,16 @@ export function CourseDetailsPage() {
                 </span>
               )}
             </div>
-            <Link to="/login" className="mt-4 block">
-              <Button className="w-full" size="lg">
-                {effectivePrice === 0 ? 'Enroll for Free' : 'Buy Course'}
+            <div className="mt-4 flex gap-2">
+              <Button className="flex-1" size="lg" isLoading={enrolling} onClick={handleEnrollOrBuy}>
+                {isEnrolled ? 'Continue Learning' : effectivePrice === 0 ? 'Enroll for Free' : 'Buy Course'}
               </Button>
-            </Link>
+              {!isEnrolled && (
+                <Button variant="outline" size="lg" onClick={handleWishlist} aria-label="Add to wishlist">
+                  <Heart className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
             <p className="mt-3 text-center text-xs text-[#6B7280]">
               Full lifetime access · Certificate of completion
             </p>

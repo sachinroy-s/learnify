@@ -1,0 +1,231 @@
+import { AppError } from '../../middleware/error.middleware.js';
+import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import { Course } from '../courses/course.model.js';
+import { Enrollment } from '../enrollments/enrollment.model.js';
+import { InstructorApplication } from '../instructors/instructorApplication.model.js';
+import { Notification } from '../notifications/notification.model.js';
+import { Payment } from '../payments/payment.model.js';
+import { User } from '../users/user.model.js';
+import { AuditLog } from './auditLog.model.js';
+
+async function recordAudit({ actorId, action, targetType, targetId, metadata = {}, ipAddress = '' }) {
+  await AuditLog.create({
+    actor: actorId,
+    action,
+    targetType,
+    targetId,
+    metadata,
+    ipAddress,
+  });
+}
+
+export async function getAdminStats() {
+  const [
+    totalStudents,
+    totalInstructors,
+    totalCourses,
+    publishedCourses,
+    pendingCourses,
+    pendingApplications,
+    totalEnrollments,
+    revenueAgg,
+    recentUsers,
+  ] = await Promise.all([
+    User.countDocuments({ role: 'student' }),
+    User.countDocuments({ role: 'instructor' }),
+    Course.countDocuments(),
+    Course.countDocuments({ status: 'published' }),
+    Course.countDocuments({ status: 'pending_review' }),
+    InstructorApplication.countDocuments({ status: 'pending' }),
+    Enrollment.countDocuments({ enrollmentStatus: 'active' }),
+    Payment.aggregate([
+      { $match: { paymentStatus: 'paid' } },
+      { $group: { _id: null, totalRevenue: { $sum: '$amount' }, platformFees: { $sum: '$platformFee' } } },
+    ]),
+    User.find().select('name email role accountStatus createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+  ]);
+
+  const revenue = revenueAgg[0] || { totalRevenue: 0, platformFees: 0 };
+
+  return {
+    stats: {
+      totalStudents,
+      totalInstructors,
+      totalCourses,
+      publishedCourses,
+      pendingCourses,
+      pendingApplications,
+      totalEnrollments,
+      totalRevenue: revenue.totalRevenue,
+      platformFees: revenue.platformFees,
+    },
+    recentUsers,
+  };
+}
+
+export async function listUsers(query = {}) {
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
+  const filter = {};
+  if (query.role) filter.role = query.role;
+  if (query.accountStatus) filter.accountStatus = query.accountStatus;
+
+  const [users, total] = await Promise.all([
+    User.find(filter).select('-passwordHash').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    User.countDocuments(filter),
+  ]);
+  return { users, meta: buildPaginationMeta({ page, limit, total }) };
+}
+
+export async function updateUserStatus(adminId, userId, accountStatus, ipAddress) {
+  if (adminId.toString() === userId.toString()) {
+    throw new AppError('You cannot suspend your own admin account', 400, 'SELF_ACTION_BLOCKED');
+  }
+  const user = await User.findByIdAndUpdate(userId, { accountStatus }, { new: true }).select('-passwordHash');
+  if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+
+  await recordAudit({
+    actorId: adminId,
+    action: accountStatus === 'suspended' ? 'USER_SUSPENDED' : 'USER_ACTIVATED',
+    targetType: 'User',
+    targetId: user._id,
+    metadata: { accountStatus },
+    ipAddress,
+  });
+
+  return user;
+}
+
+export async function listInstructorApplications(query = {}) {
+  const filter = {};
+  if (query.status) filter.status = query.status;
+  return InstructorApplication.find(filter)
+    .populate('user', 'name email avatar')
+    .sort({ createdAt: -1 })
+    .lean();
+}
+
+export async function reviewInstructorApplication(adminId, appId, { status, rejectionReason = '' }, ipAddress) {
+  const application = await InstructorApplication.findById(appId);
+  if (!application) throw new AppError('Application not found', 404, 'APPLICATION_NOT_FOUND');
+
+  if (status === 'rejected' && !rejectionReason.trim()) {
+    throw new AppError('Rejection reason is required', 400, 'REASON_REQUIRED');
+  }
+
+  application.status = status;
+  application.rejectionReason = status === 'rejected' ? rejectionReason : '';
+  application.reviewedBy = adminId;
+  application.reviewedAt = new Date();
+  await application.save();
+
+  if (status === 'approved') {
+    await User.findByIdAndUpdate(application.user, {
+      role: 'instructor',
+      headline: application.headline,
+      bio: application.bio,
+    });
+  }
+
+  await Promise.all([
+    Notification.create({
+      recipient: application.user,
+      type: 'instructor_status',
+      title: status === 'approved' ? 'Instructor Application Approved' : 'Instructor Application Rejected',
+      message:
+        status === 'approved'
+          ? 'Congratulations! You can now create and publish courses on Learnify.'
+          : `Your instructor application was rejected: ${rejectionReason}`,
+      link: status === 'approved' ? '/instructor' : '/teach',
+    }),
+    recordAudit({
+      actorId: adminId,
+      action: status === 'approved' ? 'INSTRUCTOR_APPROVED' : 'INSTRUCTOR_REJECTED',
+      targetType: 'InstructorApplication',
+      targetId: application._id,
+      metadata: { status, rejectionReason },
+      ipAddress,
+    }),
+  ]);
+
+  return application;
+}
+
+export async function listAdminCourses(query = {}) {
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
+  const filter = {};
+  if (query.status) filter.status = query.status;
+
+  const [courses, total] = await Promise.all([
+    Course.find(filter)
+      .populate('instructor', 'name email')
+      .populate('category', 'name')
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Course.countDocuments(filter),
+  ]);
+  return { courses, meta: buildPaginationMeta({ page, limit, total }) };
+}
+
+export async function moderateCourse(adminId, courseId, { status, rejectionReason = '', isFeatured }, ipAddress) {
+  const course = await Course.findById(courseId);
+  if (!course) throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+
+  if (status === 'rejected' && !rejectionReason.trim()) {
+    throw new AppError('Rejection reason is required', 400, 'REASON_REQUIRED');
+  }
+
+  if (status) course.status = status;
+  if (status === 'rejected') course.rejectionReason = rejectionReason;
+  if (status === 'published') course.rejectionReason = '';
+  if (isFeatured !== undefined) course.isFeatured = isFeatured;
+  await course.save();
+
+  await Promise.all([
+    Notification.create({
+      recipient: course.instructor,
+      type: 'course_status',
+      title: `Course ${status}: ${course.title}`,
+      message:
+        status === 'published'
+          ? 'Your course is now live on the Learnify marketplace.'
+          : `Course status updated to ${status}${rejectionReason ? `: ${rejectionReason}` : ''}`,
+      link: `/instructor/courses/${course._id}`,
+    }),
+    recordAudit({
+      actorId: adminId,
+      action: `COURSE_${(status || 'UPDATED').toUpperCase()}`,
+      targetType: 'Course',
+      targetId: course._id,
+      metadata: { status, rejectionReason, isFeatured },
+      ipAddress,
+    }),
+  ]);
+
+  return course;
+}
+
+export async function listAuditLogs(query = {}) {
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 30 });
+  const [logs, total] = await Promise.all([
+    AuditLog.find().populate('actor', 'name email role').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    AuditLog.countDocuments(),
+  ]);
+  return { logs, meta: buildPaginationMeta({ page, limit, total }) };
+}
+
+export async function listAdminPayments(query = {}) {
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
+  const [payments, total] = await Promise.all([
+    Payment.find()
+      .populate('student', 'name email')
+      .populate('course', 'title')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Payment.countDocuments(),
+  ]);
+  return { payments, meta: buildPaginationMeta({ page, limit, total }) };
+}

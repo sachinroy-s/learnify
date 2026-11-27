@@ -50,3 +50,9 @@ export const reorder = asyncHandler(async (req, res) => {
   await lessonService.reorderLessons(req.params.sectionId, req.user, req.body.orderedIds);
   return sendResponse(res, { message: 'Lessons reordered' });
 });
+
+
+export const playLesson = asyncHandler(async (req, res) => {
+  const lesson = await lessonService.getPlayableLesson(req.params.lessonId, req.user);
+  return sendResponse(res, { message: 'Lesson playback authorized', data: { lesson } });
+});
