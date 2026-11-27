@@ -1,9 +1,26 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { z } from 'zod';
 import { sendResponse } from '../utils/apiResponse.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendEmail } from '../utils/email.js';
+import { env } from '../config/env.js';
+import { validate } from '../middleware/validate.middleware.js';
 import authRoutes from '../modules/auth/auth.routes.js';
+import categoryRoutes from '../modules/categories/category.routes.js';
+import courseRoutes from '../modules/courses/course.routes.js';
+import userRoutes from '../modules/users/user.routes.js';
 
 const router = Router();
+
+const contactSchema = {
+  body: z.object({
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().email(),
+    subject: z.string().trim().min(3).max(150),
+    message: z.string().trim().min(10).max(2000),
+  }),
+};
 
 /**
  * @openapi
@@ -26,6 +43,25 @@ router.get('/health', (req, res) => {
   });
 });
 
+router.post(
+  '/contact',
+  validate(contactSchema),
+  asyncHandler(async (req, res) => {
+    const { name, email, subject, message } = req.body;
+    await sendEmail({
+      to: env.EMAIL_FROM,
+      subject: `[Learnify Contact] ${subject}`,
+      text: `From: ${name} <${email}>\n\n${message}`,
+    });
+    return sendResponse(res, {
+      message: 'Your message has been received. Our team will get back to you shortly.',
+    });
+  })
+);
+
 router.use('/auth', authRoutes);
+router.use('/categories', categoryRoutes);
+router.use('/courses', courseRoutes);
+router.use('/users', userRoutes);
 
 export default router;

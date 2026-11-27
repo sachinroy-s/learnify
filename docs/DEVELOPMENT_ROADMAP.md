@@ -27,8 +27,8 @@ Status Legend: `Completed` | `In progress` | `Not started` | `Blocked`
 | **Phase 2** | Design System & Layout Specifications | `Completed` | Tokens, UI primitives & PublicLayout created |
 | **Phase 3** | Project Foundation (`client/` & `server/`) | `Completed` | Express, Mongoose, Vite, Tailwind, TanStack Query, Swagger |
 | **Phase 4** | Authentication & RBAC | `Completed` | User model, HTTP-only JWT cookies, email verify, reset, Auth UI |
-| **Phase 5** | Public Marketplace (14 pages) | `In progress` | Next milestone |
-| **Phase 6** | Instructor Onboarding & Course Builder | `Not started` | — |
+| **Phase 5** | Public Marketplace (14 pages) | `Completed` | Categories, Courses, Details, Instructor Profile, Contact, Legal |
+| **Phase 6** | Instructor Onboarding & Course Builder | `In progress` | Next milestone |
 | **Phase 7** | Admin Governance & Analytics | `Not started` | — |
 | **Phase 8** | Student Learning Experience & Certificates | `Not started` | — |
 | **Phase 9** | Razorpay Payment & Webhooks | `Not started` | — |
