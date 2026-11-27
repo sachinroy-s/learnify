@@ -26,8 +26,8 @@ Status Legend: `Completed` | `In progress` | `Not started` | `Blocked`
 | **Phase 1** | System Architecture, DB Schema & API Contracts | `Completed` | Documented in `docs/` |
 | **Phase 2** | Design System & Layout Specifications | `Completed` | Tokens, UI primitives & PublicLayout created |
 | **Phase 3** | Project Foundation (`client/` & `server/`) | `Completed` | Express, Mongoose, Vite, Tailwind, TanStack Query, Swagger |
-| **Phase 4** | Authentication & RBAC | `In progress` | Next milestone |
-| **Phase 5** | Public Marketplace (14 pages) | `Not started` | — |
+| **Phase 4** | Authentication & RBAC | `Completed` | User model, HTTP-only JWT cookies, email verify, reset, Auth UI |
+| **Phase 5** | Public Marketplace (14 pages) | `In progress` | Next milestone |
 | **Phase 6** | Instructor Onboarding & Course Builder | `Not started` | — |
 | **Phase 7** | Admin Governance & Analytics | `Not started` | — |
 | **Phase 8** | Student Learning Experience & Certificates | `Not started` | — |

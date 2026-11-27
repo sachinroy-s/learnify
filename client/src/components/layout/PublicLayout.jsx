@@ -1,11 +1,20 @@
-import { Link, Outlet } from 'react-router-dom';
-import { Menu, Search, X } from 'lucide-react';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Search, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { Logo } from '@/components/common/Logo';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { useAuth } from '@/features/auth/AuthContext';
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFB]">
@@ -38,14 +47,32 @@ export function PublicLayout() {
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
-            <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Log in
-              </Button>
-            </Link>
-            <Link to="/register">
-              <Button size="sm">Get started</Button>
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Badge variant="primary" className="capitalize">
+                  {user.role}
+                </Badge>
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111827]">
+                  <UserIcon className="h-4 w-4 text-[#4B5563]" />
+                  {user.name}
+                </span>
+                <Button variant="outline" size="sm" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4" />
+                  Log out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/login">
+                  <Button variant="ghost" size="sm">
+                    Log in
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button size="sm">Get started</Button>
+                </Link>
+              </>
+            )}
           </div>
 
           <button
