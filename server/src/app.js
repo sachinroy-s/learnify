@@ -1,0 +1,44 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import mongoSanitize from 'express-mongo-sanitize';
+import morgan from 'morgan';
+import swaggerUi from 'swagger-ui-express';
+import { env } from './config/env.js';
+import { swaggerSpec } from './config/swagger.js';
+import { apiLimiter } from './middleware/rateLimit.middleware.js';
+import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import v1Routes from './routes/v1.routes.js';
+
+const app = express();
+
+app.set('trust proxy', 1);
+
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.CLIENT_URL.split(',').map((o) => o.trim()),
+    credentials: true,
+  })
+);
+
+if (env.NODE_ENV === 'development') {
+  app.use(morgan('dev'));
+}
+
+// Preserve raw body for Razorpay webhook signature verification
+app.use('/api/v1/payments/webhook', express.raw({ type: 'application/json' }));
+
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use(cookieParser());
+app.use(mongoSanitize());
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use('/api/v1', apiLimiter, v1Routes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+export default app;
