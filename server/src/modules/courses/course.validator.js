@@ -1,0 +1,26 @@
+import { z } from 'zod';
+
+export const createCourseSchema = {
+  body: z.object({
+    title: z.string().trim().min(5, 'Title must be at least 5 characters').max(150),
+    subtitle: z.string().trim().max(200).optional().default(''),
+    description: z.string().trim().min(20, 'Description must be at least 20 characters'),
+    category: z.string().min(1, 'Category is required'),
+    price: z.coerce.number().min(0).default(0),
+    discountPrice: z.coerce.number().min(0).nullable().optional(),
+    language: z.string().trim().min(2).default('English'),
+    difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'all']).default('beginner'),
+    learningObjectives: z.array(z.string().trim().min(1)).optional().default([]),
+    requirements: z.array(z.string().trim().min(1)).optional().default([]),
+    thumbnail: z
+      .object({
+        url: z.string().optional().default(''),
+        publicId: z.string().optional().default(''),
+      })
+      .optional(),
+  }),
+};
+
+export const updateCourseSchema = {
+  body: createCourseSchema.body.partial(),
+};

@@ -1,5 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
+import { BookOpen, LayoutDashboard, PlusCircle } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { ProtectedRoute, RoleRoute } from '@/routes/ProtectedRoute';
 import { HomePage } from '@/pages/public/HomePage';
 import { ExploreCoursesPage } from '@/pages/public/ExploreCoursesPage';
 import { CategoriesPage } from '@/pages/public/CategoriesPage';
@@ -13,7 +16,17 @@ import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
+import { ApplyInstructorPage } from '@/pages/instructor/ApplyInstructorPage';
+import { InstructorDashboardPage } from '@/pages/instructor/InstructorDashboardPage';
+import { InstructorCoursesPage } from '@/pages/instructor/InstructorCoursesPage';
+import { CourseBuilderPage } from '@/pages/instructor/CourseBuilderPage';
 import { EmptyState } from '@/components/common/EmptyState';
+
+const INSTRUCTOR_NAV = [
+  { to: '/instructor', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/instructor/courses', label: 'My Courses', icon: BookOpen },
+  { to: '/instructor/courses/new', label: 'Create Course', icon: PlusCircle },
+];
 
 function PlaceholderPage({ title }) {
   return (
@@ -45,7 +58,23 @@ export function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/teach" element={<ApplyInstructorPage />} />
+        </Route>
         <Route path="*" element={<PlaceholderPage title="404 — Page Not Found" />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<RoleRoute allowedRoles={['instructor', 'admin']} />}>
+          <Route
+            element={<DashboardLayout title="Instructor Studio" navItems={INSTRUCTOR_NAV} />}
+          >
+            <Route path="/instructor" element={<InstructorDashboardPage />} />
+            <Route path="/instructor/courses" element={<InstructorCoursesPage />} />
+            <Route path="/instructor/courses/new" element={<CourseBuilderPage />} />
+            <Route path="/instructor/courses/:courseId" element={<CourseBuilderPage />} />
+          </Route>
+        </Route>
       </Route>
     </Routes>
   );

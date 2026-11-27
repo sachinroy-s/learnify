@@ -36,3 +36,34 @@ export const getCourseReviews = asyncHandler(async (req, res) => {
     meta,
   });
 });
+
+
+export const getInstructorCourses = asyncHandler(async (req, res) => {
+  const courses = await courseService.listInstructorCourses(req.user._id);
+  return sendResponse(res, { message: 'Instructor courses fetched', data: { courses } });
+});
+
+export const getInstructorCourseById = asyncHandler(async (req, res) => {
+  const data = await courseService.getInstructorCourseDetails(req.params.courseId, req.user);
+  return sendResponse(res, { message: 'Instructor course fetched', data });
+});
+
+export const createCourse = asyncHandler(async (req, res) => {
+  const course = await courseService.createInstructorCourse(req.user._id, req.body);
+  return sendResponse(res, { statusCode: 201, message: 'Course draft created', data: { course } });
+});
+
+export const updateCourse = asyncHandler(async (req, res) => {
+  const course = await courseService.updateInstructorCourse(req.params.courseId, req.user, req.body);
+  return sendResponse(res, { message: 'Course updated', data: { course } });
+});
+
+export const deleteCourse = asyncHandler(async (req, res) => {
+  await courseService.deleteInstructorCourse(req.params.courseId, req.user);
+  return sendResponse(res, { message: 'Course deleted' });
+});
+
+export const submitCourse = asyncHandler(async (req, res) => {
+  const course = await courseService.submitCourseForReview(req.params.courseId, req.user);
+  return sendResponse(res, { message: 'Course submitted for admin review', data: { course } });
+});

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { AppError } from '../../middleware/error.middleware.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
 import { Category } from '../categories/category.model.js';
@@ -6,6 +7,34 @@ import { Review } from '../reviews/review.model.js';
 import { Section } from '../sections/section.model.js';
 import { User } from '../users/user.model.js';
 import { Course } from './course.model.js';
+
+function slugifyTitle(title) {
+  const base = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 70);
+  const suffix = crypto.randomBytes(3).toString('hex');
+  return `${base}-${suffix}`;
+}
+
+export async function assertCourseOwnership(courseId, user) {
+  const course = await Course.findById(courseId);
+  if (!course) {
+    throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+  }
+  if (user.role !== 'admin' && course.instructor.toString() !== user._id.toString()) {
+    throw new AppError('You do not own this course', 403, 'FORBIDDEN');
+  }
+  return course;
+}
+
+export async function recalculateCourseStats(courseId) {
+  const lessons = await Lesson.find({ course: courseId }).select('duration').lean();
+  const totalLessons = lessons.length;
+  const totalDuration = lessons.reduce((sum, l) => sum + (l.duration || 0), 0);
+  await Course.findByIdAndUpdate(courseId, { totalLessons, totalDuration });
+}
 
 const SORT_MAP = {
   popular: { totalEnrollments: -1, averageRating: -1 },
@@ -134,4 +163,100 @@ export async function getPublishedCourseBySlug(slug) {
   }));
 
   return { course, curriculum, reviews };
+}
+
+
+export async function listInstructorCourses(instructorId) {
+  return Course.find({ instructor: instructorId })
+    .populate('category', 'name slug')
+    .sort({ updatedAt: -1 })
+    .lean();
+}
+
+export async function getInstructorCourseDetails(courseId, user) {
+  const course = await assertCourseOwnership(courseId, user);
+  const [sections, lessons] = await Promise.all([
+    Section.find({ course: course._id }).sort({ order: 1 }).lean(),
+    Lesson.find({ course: course._id }).sort({ order: 1 }).lean(),
+  ]);
+
+  const lessonsBySection = new Map();
+  for (const lesson of lessons) {
+    const key = lesson.section.toString();
+    if (!lessonsBySection.has(key)) lessonsBySection.set(key, []);
+    lessonsBySection.get(key).push(lesson);
+  }
+
+  return {
+    course,
+    curriculum: sections.map((sec) => ({
+      ...sec,
+      lessons: lessonsBySection.get(sec._id.toString()) || [],
+    })),
+  };
+}
+
+export async function createInstructorCourse(instructorId, payload) {
+  const category = await Category.findById(payload.category).lean();
+  if (!category) {
+    throw new AppError('Selected category does not exist', 400, 'INVALID_CATEGORY');
+  }
+
+  const slug = slugifyTitle(payload.title);
+  return Course.create({
+    ...payload,
+    slug,
+    instructor: instructorId,
+    status: 'draft',
+  });
+}
+
+export async function updateInstructorCourse(courseId, user, payload) {
+  const course = await assertCourseOwnership(courseId, user);
+  if (payload.discountPrice !== undefined && payload.discountPrice !== null) {
+    const nextPrice = payload.price !== undefined ? payload.price : course.price;
+    if (payload.discountPrice >= nextPrice) {
+      throw new AppError('Discount price must be less than regular price', 400, 'INVALID_PRICE');
+    }
+  }
+  Object.assign(course, payload);
+  await course.save();
+  return course;
+}
+
+export async function deleteInstructorCourse(courseId, user) {
+  const course = await assertCourseOwnership(courseId, user);
+  if (course.totalEnrollments > 0) {
+    throw new AppError('Cannot delete a course with enrolled students', 400, 'COURSE_HAS_ENROLLMENTS');
+  }
+  await Promise.all([
+    Lesson.deleteMany({ course: course._id }),
+    Section.deleteMany({ course: course._id }),
+    Course.findByIdAndDelete(course._id),
+  ]);
+}
+
+export async function submitCourseForReview(courseId, user) {
+  const course = await assertCourseOwnership(courseId, user);
+  if (!['draft', 'rejected'].includes(course.status)) {
+    throw new AppError('Only draft or rejected courses can be submitted for review', 400, 'INVALID_STATUS');
+  }
+
+  const [sectionCount, lessonCount] = await Promise.all([
+    Section.countDocuments({ course: course._id }),
+    Lesson.countDocuments({ course: course._id }),
+  ]);
+
+  if (sectionCount < 1 || lessonCount < 1) {
+    throw new AppError(
+      'Course must have at least 1 section and 1 lesson before submitting for review',
+      400,
+      'INCOMPLETE_CURRICULUM'
+    );
+  }
+
+  course.status = 'pending_review';
+  course.rejectionReason = '';
+  await course.save();
+  return course;
 }
