@@ -33,6 +33,9 @@ if (env.NODE_ENV === 'development') {
 // Preserve raw body for Razorpay webhook signature verification
 app.use('/api/v1/payments/webhook', express.raw({ type: 'application/json' }));
 
+// Allow larger JSON payload for dev local image upload only
+app.use('/api/v1/media/local-upload', express.json({ limit: '10mb' }));
+
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(cookieParser());
