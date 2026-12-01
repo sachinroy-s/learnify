@@ -22,6 +22,9 @@ export function CourseBuilderPage() {
   const [lessonForms, setLessonForms] = useState({});
   const [uploadingThumb, setUploadingThumb] = useState(false);
   const [thumbnail, setThumbnail] = useState({ url: '', publicId: '' });
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [creatingCategory, setCreatingCategory] = useState(false);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['categories'],
@@ -38,6 +41,7 @@ export function CourseBuilderPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { isSubmitting },
   } = useForm();
 
@@ -60,15 +64,25 @@ export function CourseBuilderPage() {
 
   const onSaveDetails = async (values) => {
     try {
+      const { initialVideoUrl, ...courseFields } = values;
       const payload = {
-        ...values,
-        price: Number(values.price || 0),
-        discountPrice: values.discountPrice === '' ? null : Number(values.discountPrice),
+        ...courseFields,
+        price: Number(courseFields.price || 0),
+        discountPrice: courseFields.discountPrice === '' ? null : Number(courseFields.discountPrice),
         thumbnail,
       };
       if (isNew) {
         const created = await instructorService.createCourse(payload);
-        toast.success('Course draft created! Now add sections and lessons.');
+        if (initialVideoUrl && initialVideoUrl.trim()) {
+          const sec = await instructorService.createSection(created._id, { title: 'Course Content' });
+          await instructorService.createLesson(sec._id, {
+            title: created.title,
+            videoUrl: initialVideoUrl.trim(),
+            duration: 0,
+            isPreview: true,
+          });
+        }
+        toast.success('Course draft created!');
         navigate(`/instructor/courses/${created._id}`, { replace: true });
       } else {
         await instructorService.updateCourse(courseId, payload);
@@ -77,6 +91,23 @@ export function CourseBuilderPage() {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save course');
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim()) return;
+    setCreatingCategory(true);
+    try {
+      const created = await instructorService.createCategory({ name: newCategoryName.trim() });
+      await queryClient.invalidateQueries({ queryKey: ['categories'] });
+      setValue('category', created._id);
+      setNewCategoryName('');
+      setShowNewCategory(false);
+      toast.success(`Category "${created.name}" created and selected`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to create category');
+    } finally {
+      setCreatingCategory(false);
     }
   };
 
@@ -189,7 +220,16 @@ export function CourseBuilderPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium">Category</label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-sm font-medium">Category</label>
+                <button
+                  type="button"
+                  onClick={() => setShowNewCategory((prev) => !prev)}
+                  className="text-xs font-medium text-[#2563EB] hover:underline"
+                >
+                  {showNewCategory ? 'Cancel' : '+ New Category'}
+                </button>
+              </div>
               <select
                 className="h-10 w-full rounded-md border border-[#E5E7EB] bg-white px-3 text-sm"
                 {...register('category', { required: true })}
@@ -201,7 +241,29 @@ export function CourseBuilderPage() {
                   </option>
                 ))}
               </select>
+              {showNewCategory && (
+                <div className="mt-2 flex gap-2">
+                  <Input
+                    placeholder="New category name..."
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                  />
+                  <Button type="button" size="sm" isLoading={creatingCategory} onClick={handleCreateCategory}>
+                    Create
+                  </Button>
+                </div>
+              )}
             </div>
+
+            {isNew && (
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-sm font-medium">Course Video URL (optional)</label>
+                <Input
+                  placeholder="https://... (automatically creates Lesson 1 with this video)"
+                  {...register('initialVideoUrl')}
+                />
+              </div>
+            )}
 
             <div>
               <label className="mb-1 block text-sm font-medium">Difficulty</label>

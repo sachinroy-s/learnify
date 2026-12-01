@@ -79,6 +79,19 @@ describe('Authentication & RBAC Endpoints', () => {
     expect(cookies.some((c) => c.startsWith('refreshToken=') && c.includes('HttpOnly'))).toBe(true);
   });
 
+  it('allows registering as a teacher (instructor) directly', async () => {
+    const res = await request(app).post('/api/v1/auth/register').send({
+      name: 'New Teacher',
+      email: 'teacher.signup@example.com',
+      password: 'Password123!',
+      role: 'instructor',
+      headline: 'Cloud Architect',
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.user.role).toBe('instructor');
+  });
+
   it('rejects duplicate email registration with 409', async () => {
     await request(app).post('/api/v1/auth/register').send({
       name: 'First User',

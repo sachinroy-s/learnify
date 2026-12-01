@@ -8,6 +8,11 @@ export const registerSchema = {
       .string()
       .min(8, 'Password must be at least 8 characters')
       .max(72, 'Password cannot exceed 72 characters'),
+    role: z
+      .string()
+      .optional()
+      .transform((val) => (val === 'instructor' ? 'instructor' : 'student')),
+    headline: z.string().trim().max(120).optional().default(''),
   }),
 };
 

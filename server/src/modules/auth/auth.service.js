@@ -46,7 +46,7 @@ async function issueTokens(user) {
   return { accessToken, refreshToken };
 }
 
-export async function registerUser({ name, email, password }) {
+export async function registerUser({ name, email, password, role = 'student', headline = '' }) {
   const existing = await User.findOne({ email });
   if (existing) {
     throw new AppError('An account with this email already exists', 409, 'EMAIL_EXISTS');
@@ -54,12 +54,14 @@ export async function registerUser({ name, email, password }) {
 
   const passwordHash = await bcrypt.hash(password, 12);
   const verificationToken = crypto.randomBytes(32).toString('hex');
+  const assignedRole = role === 'instructor' ? 'instructor' : 'student';
 
   const user = await User.create({
     name,
     email,
     passwordHash,
-    role: 'student',
+    role: assignedRole,
+    headline,
     emailVerificationTokenHash: hashToken(verificationToken),
     emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
   });

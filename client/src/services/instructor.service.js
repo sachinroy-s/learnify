@@ -58,4 +58,8 @@ export const instructorService = {
   async deleteLesson(lessonId) {
     await apiClient.delete(`/lessons/${lessonId}`);
   },
+  async createCategory(payload) {
+    const { data } = await apiClient.post('/categories', payload);
+    return data.data.category;
+  },
 };

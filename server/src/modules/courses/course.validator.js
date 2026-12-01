@@ -4,7 +4,7 @@ export const createCourseSchema = {
   body: z.object({
     title: z.string().trim().min(5, 'Title must be at least 5 characters').max(150),
     subtitle: z.string().trim().max(200).optional().default(''),
-    description: z.string().trim().min(20, 'Description must be at least 20 characters'),
+    description: z.string().trim().min(5, 'Description must be at least 5 characters'),
     category: z.string().min(1, 'Category is required'),
     price: z.coerce.number().min(0).default(0),
     discountPrice: z.coerce.number().min(0).nullable().optional(),

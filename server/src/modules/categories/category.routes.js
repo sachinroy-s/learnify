@@ -32,7 +32,13 @@ const router = Router();
  */
 router.get('/', categoryController.getCategories);
 router.get('/all', verifyJWT, requireRole('admin'), categoryController.getAllCategoriesAdmin);
-router.post('/', verifyJWT, requireRole('admin'), validate(categoryController.categoryBodySchema), categoryController.create);
+router.post(
+  '/',
+  verifyJWT,
+  requireRole('instructor', 'admin'),
+  validate(categoryController.categoryBodySchema),
+  categoryController.create
+);
 router.patch('/:id', verifyJWT, requireRole('admin'), categoryController.update);
 router.delete('/:id', verifyJWT, requireRole('admin'), categoryController.remove);
 
