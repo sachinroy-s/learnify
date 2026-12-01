@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'path';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -15,13 +16,15 @@ const app = express();
 
 app.set('trust proxy', 1);
 
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
     origin: env.CLIENT_URL.split(',').map((o) => o.trim()),
     credentials: true,
   })
 );
+
+app.use('/uploads', express.static(path.resolve('uploads')));
 
 if (env.NODE_ENV === 'development') {
   app.use(morgan('dev'));

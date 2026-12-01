@@ -9,6 +9,7 @@ node_modules/
 # Build outputs
 client/dist/
 server/dist/
+server/uploads/
 
 # Logs & OS
 *.log

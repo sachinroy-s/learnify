@@ -299,7 +299,7 @@ export function CourseBuilderPage() {
 
             <div className="sm:col-span-2">
               <label className="mb-1 block text-sm font-medium">Course Thumbnail</label>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 {thumbnail.url && (
                   <img src={thumbnail.url} alt="Thumbnail" className="h-16 w-28 rounded object-cover" />
                 )}
@@ -308,6 +308,12 @@ export function CourseBuilderPage() {
                   {uploadingThumb ? 'Uploading...' : 'Upload Image'}
                   <input type="file" accept="image/*" className="hidden" onChange={handleThumbnailUpload} />
                 </label>
+                <Input
+                  className="max-w-sm"
+                  placeholder="Or paste an image URL (https://...)"
+                  value={thumbnail.url}
+                  onChange={(e) => setThumbnail({ url: e.target.value, publicId: '' })}
+                />
               </div>
             </div>
 
