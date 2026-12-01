@@ -14,14 +14,27 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+const DEV_QUICK_LOGINS = [
+  { label: 'Student', email: 'student@learnify.dev', password: 'Student@12345' },
+  { label: 'Teacher (Instructor)', email: 'teacher@learnify.dev', password: 'Teacher@12345' },
+  { label: 'Staff (Admin)', email: 'admin@learnify.dev', password: 'Admin@12345' },
+];
+
+function getDashboardPath(role) {
+  if (role === 'admin') return '/admin';
+  if (role === 'instructor') return '/instructor';
+  return '/student';
+}
+
 export function LoginPage() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/';
+  const from = location.state?.from?.pathname;
 
   const {
     register,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(loginSchema) });
@@ -29,12 +42,19 @@ export function LoginPage() {
   const onSubmit = async (values) => {
     try {
       const res = await authService.login(values);
-      setUser(res.data.user);
-      toast.success(`Welcome back, ${res.data.user.name}`);
-      navigate(from, { replace: true });
+      const loggedInUser = res.data.user;
+      setUser(loggedInUser);
+      toast.success(`Welcome back, ${loggedInUser.name}`);
+      navigate(from || getDashboardPath(loggedInUser.role), { replace: true });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to sign in');
     }
+  };
+
+  const handleQuickLogin = (cred) => {
+    setValue('email', cred.email);
+    setValue('password', cred.password);
+    handleSubmit(onSubmit)();
   };
 
   return (
@@ -42,7 +62,9 @@ export function LoginPage() {
       <Card className="w-full">
         <CardHeader>
           <h1 className="text-2xl font-bold text-[#111827]">Sign in to Learnify</h1>
-          <p className="mt-1 text-sm text-[#4B5563]">Continue your learning journey</p>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            Sign in as a Student, Teacher (Instructor), or Staff (Admin)
+          </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -67,6 +89,29 @@ export function LoginPage() {
               Sign in
             </Button>
           </form>
+
+          {import.meta.env.DEV && (
+            <div className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+                Dev Quick Sign-In
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {DEV_QUICK_LOGINS.map((cred) => (
+                  <Button
+                    key={cred.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    disabled={isSubmitting}
+                    onClick={() => handleQuickLogin(cred)}
+                  >
+                    {cred.label.split(' ')[0]}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <p className="mt-5 text-center text-sm text-[#4B5563]">
             Don&apos;t have an account?{' '}

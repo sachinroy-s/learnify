@@ -29,6 +29,12 @@ export function PublicLayout() {
               <Link to="/categories" className="hover:text-[#111827]">
                 Categories
               </Link>
+              <Link
+                to={user?.role === 'instructor' || user?.role === 'admin' ? '/instructor' : '/teach'}
+                className="hover:text-[#111827]"
+              >
+                Teach
+              </Link>
               <Link to="/about" className="hover:text-[#111827]">
                 About
               </Link>

@@ -6,6 +6,49 @@ import { createCourseSchema, updateCourseSchema } from './course.validator.js';
 
 const router = Router();
 
+/**
+ * @openapi
+ * /courses:
+ *   get:
+ *     tags: [Courses]
+ *     summary: Search, filter, sort, and paginate published courses
+ *     responses:
+ *       200: { description: Course list }
+ *   post:
+ *     tags: [Courses]
+ *     summary: Create a draft course (Instructor)
+ *     responses:
+ *       201: { description: Draft created }
+ * /courses/featured:
+ *   get:
+ *     tags: [Courses]
+ *     summary: Get featured/trending courses, categories, and top instructors
+ *     responses:
+ *       200: { description: Marketplace highlights }
+ * /courses/{slug}:
+ *   get:
+ *     tags: [Courses]
+ *     summary: Get published course details by slug
+ *     responses:
+ *       200: { description: Course details }
+ * /courses/{courseId}/submit:
+ *   post:
+ *     tags: [Courses]
+ *     summary: Submit draft course for admin review
+ *     responses:
+ *       200: { description: Submitted }
+ * /courses/{courseId}/reviews:
+ *   get:
+ *     tags: [Courses]
+ *     summary: List course reviews
+ *     responses:
+ *       200: { description: Reviews }
+ *   post:
+ *     tags: [Courses]
+ *     summary: Submit or update course review (Enrolled Student)
+ *     responses:
+ *       201: { description: Review saved }
+ */
 // Public routes
 router.get('/', courseController.getCourses);
 router.get('/featured', courseController.getFeatured);

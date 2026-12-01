@@ -1,11 +1,13 @@
 import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
+import { seedDevAccounts } from './utils/seedDevAccounts.js';
 
 let server;
 
 async function start() {
   await connectDB();
+  await seedDevAccounts();
   server = app.listen(env.PORT, () => {
     console.log(`Learnify server listening on port ${env.PORT} (${env.NODE_ENV})`);
   });

@@ -78,7 +78,7 @@ export async function registerUser({ name, email, password }) {
 
 export async function loginUser({ email, password }) {
   const user = await User.findOne({ email }).select('+passwordHash');
-  if (!user) {
+  if (!user || !user.passwordHash) {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
   }
 
