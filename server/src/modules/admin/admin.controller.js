@@ -7,6 +7,10 @@ export const userStatusSchema = {
   body: z.object({ accountStatus: z.enum(['active', 'suspended']) }),
 };
 
+export const userRoleSchema = {
+  body: z.object({ role: z.enum(['student', 'teacher', 'admin']) }),
+};
+
 export const reviewAppSchema = {
   body: z.object({
     status: z.enum(['approved', 'rejected']),
@@ -40,6 +44,11 @@ export const updateUserStatus = asyncHandler(async (req, res) => {
     req.ip
   );
   return sendResponse(res, { message: 'User status updated', data: { user } });
+});
+
+export const updateUserRole = asyncHandler(async (req, res) => {
+  const user = await adminService.updateUserRole(req.user._id, req.params.id, req.body.role, req.ip);
+  return sendResponse(res, { message: 'User role updated', data: { user } });
 });
 
 export const getApplications = asyncHandler(async (req, res) => {

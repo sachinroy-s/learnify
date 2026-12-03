@@ -34,12 +34,12 @@ export function ApplyInstructorPage() {
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema) });
 
-  if (user?.role === 'instructor' || user?.role === 'admin') {
+  if (user?.role === 'teacher' || user?.role === 'admin') {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-[#111827]">You are already an approved instructor!</h1>
-        <Link to="/instructor" className="mt-4 inline-block">
-          <Button>Go to Instructor Dashboard</Button>
+        <h1 className="text-2xl font-bold text-[#111827]">You are already an approved teacher!</h1>
+        <Link to="/teacher/dashboard" className="mt-4 inline-block">
+          <Button>Go to Teacher Dashboard</Button>
         </Link>
       </div>
     );

@@ -21,8 +21,9 @@ async function recordAudit({ actorId, action, targetType, targetId, metadata = {
 
 export async function getAdminStats() {
   const [
+    totalUsers,
     totalStudents,
-    totalInstructors,
+    totalTeachers,
     totalCourses,
     publishedCourses,
     pendingCourses,
@@ -31,26 +32,29 @@ export async function getAdminStats() {
     revenueAgg,
     recentUsers,
   ] = await Promise.all([
+    User.countDocuments(),
     User.countDocuments({ role: 'student' }),
-    User.countDocuments({ role: 'instructor' }),
+    User.countDocuments({ role: 'teacher' }),
     Course.countDocuments(),
     Course.countDocuments({ status: 'published' }),
-    Course.countDocuments({ status: 'pending_review' }),
+    Course.countDocuments({ status: 'pending' }),
     InstructorApplication.countDocuments({ status: 'pending' }),
     Enrollment.countDocuments({ enrollmentStatus: 'active' }),
     Payment.aggregate([
       { $match: { paymentStatus: 'paid' } },
       { $group: { _id: null, totalRevenue: { $sum: '$amount' }, platformFees: { $sum: '$platformFee' } } },
     ]),
-    User.find().select('name email role accountStatus createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+    User.find().select('name email role accountStatus isActive createdAt').sort({ createdAt: -1 }).limit(5).lean(),
   ]);
 
   const revenue = revenueAgg[0] || { totalRevenue: 0, platformFees: 0 };
 
   return {
     stats: {
+      totalUsers,
       totalStudents,
-      totalInstructors,
+      totalInstructors: totalTeachers,
+      totalTeachers,
       totalCourses,
       publishedCourses,
       pendingCourses,
@@ -80,7 +84,11 @@ export async function updateUserStatus(adminId, userId, accountStatus, ipAddress
   if (adminId.toString() === userId.toString()) {
     throw new AppError('You cannot suspend your own admin account', 400, 'SELF_ACTION_BLOCKED');
   }
-  const user = await User.findByIdAndUpdate(userId, { accountStatus }, { new: true }).select('-passwordHash');
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { accountStatus, isActive: accountStatus === 'active' },
+    { new: true }
+  ).select('-passwordHash');
   if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
 
   await recordAudit({
@@ -89,6 +97,25 @@ export async function updateUserStatus(adminId, userId, accountStatus, ipAddress
     targetType: 'User',
     targetId: user._id,
     metadata: { accountStatus },
+    ipAddress,
+  });
+
+  return user;
+}
+
+export async function updateUserRole(adminId, userId, role, ipAddress) {
+  if (adminId.toString() === userId.toString()) {
+    throw new AppError('You cannot change your own admin role', 400, 'SELF_ACTION_BLOCKED');
+  }
+  const user = await User.findByIdAndUpdate(userId, { role }, { new: true }).select('-passwordHash');
+  if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+
+  await recordAudit({
+    actorId: adminId,
+    action: 'USER_ROLE_CHANGED',
+    targetType: 'User',
+    targetId: user._id,
+    metadata: { role },
     ipAddress,
   });
 
@@ -120,7 +147,7 @@ export async function reviewInstructorApplication(adminId, appId, { status, reje
 
   if (status === 'approved') {
     await User.findByIdAndUpdate(application.user, {
-      role: 'instructor',
+      role: 'teacher',
       headline: application.headline,
       bio: application.bio,
     });

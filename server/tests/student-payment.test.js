@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../src/config/env.js';
 
 const mockUsers = [
-  { _id: 'stud_1', name: 'Student One', email: 's1@test.com', role: 'student', accountStatus: 'active' },
+  { _id: 'stud_1', name: 'Student One', email: 's1@test.com', role: 'student', accountStatus: 'active', isActive: true },
 ];
 
 const mockCourses = [

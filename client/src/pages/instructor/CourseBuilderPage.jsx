@@ -90,7 +90,9 @@ export function CourseBuilderPage() {
         queryClient.invalidateQueries({ queryKey: ['instructor', 'course', courseId] });
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to save course');
+      const firstErr = err.response?.data?.errors?.[0];
+      const detail = firstErr ? `${firstErr.field}: ${firstErr.message}` : null;
+      toast.error(detail || err.response?.data?.message || 'Failed to save course');
     }
   };
 
@@ -159,9 +161,13 @@ export function CourseBuilderPage() {
         title: form.title.trim(),
         videoUrl: form.videoUrl || '',
         duration: Number(form.duration || 0),
+        notes: form.notes || '',
         isPreview: Boolean(form.isPreview),
       });
-      setLessonForms((prev) => ({ ...prev, [sectionId]: { title: '', videoUrl: '', duration: 0, isPreview: false } }));
+      setLessonForms((prev) => ({
+        ...prev,
+        [sectionId]: { title: '', videoUrl: '', duration: 0, notes: '', isPreview: false },
+      }));
       queryClient.invalidateQueries({ queryKey: ['instructor', 'course', courseId] });
       toast.success('Lesson added');
     } catch (err) {
@@ -181,6 +187,7 @@ export function CourseBuilderPage() {
 
   const curriculum = courseData?.curriculum || [];
   const course = courseData?.course;
+  const isLocked = Boolean(course && !['draft', 'rejected'].includes(course.status));
 
   return (
     <div className="space-y-8">
@@ -201,6 +208,12 @@ export function CourseBuilderPage() {
           </Button>
         )}
       </div>
+
+      {isLocked && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          This course is currently <strong>{course.status}</strong> and cannot be edited or deleted unless rejected back to draft.
+        </div>
+      )}
 
       {/* Course Details Form */}
       <Card>
@@ -318,7 +331,7 @@ export function CourseBuilderPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <Button type="submit" isLoading={isSubmitting}>
+              <Button type="submit" isLoading={isSubmitting} disabled={isLocked}>
                 {isNew ? 'Create Draft & Continue' : 'Save Details'}
               </Button>
             </div>
@@ -436,6 +449,14 @@ export function CourseBuilderPage() {
                           Preview
                         </label>
                       </div>
+                      <Input
+                        placeholder="Lesson notes (optional)"
+                        className="sm:col-span-3"
+                        value={form.notes || ''}
+                        onChange={(e) =>
+                          setLessonForms((p) => ({ ...p, [sec._id]: { ...form, notes: e.target.value } }))
+                        }
+                      />
                       <Button type="button" size="sm" onClick={() => handleAddLesson(sec._id)}>
                         <Plus className="h-4 w-4" /> Add Lesson
                       </Button>

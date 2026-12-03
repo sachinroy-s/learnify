@@ -38,11 +38,13 @@ export function AdminDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-sm text-[#4B5563]">
-            <span>Total Students</span>
+            <span>Total Users</span>
             <Users className="h-4 w-4 text-[#2563EB]" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[#111827]">{s.totalStudents || 0}</p>
-          <p className="mt-1 text-xs text-[#6B7280]">{s.totalInstructors || 0} instructors</p>
+          <p className="mt-2 font-mono text-2xl font-bold text-[#111827]">{s.totalUsers || 0}</p>
+          <p className="mt-1 text-xs text-[#6B7280]">
+            {s.totalTeachers ?? s.totalInstructors ?? 0} teachers · {s.totalStudents || 0} students
+          </p>
         </div>
 
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-5 shadow-xs">

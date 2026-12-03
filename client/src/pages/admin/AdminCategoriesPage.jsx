@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Edit, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminService } from '@/services/admin.service';
 import { Input } from '@/components/ui/Input';
@@ -9,6 +9,9 @@ import { Button } from '@/components/ui/Button';
 export function AdminCategoriesPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
   const queryClient = useQueryClient();
 
   const { data: categories = [] } = useQuery({
@@ -16,23 +19,37 @@ export function AdminCategoriesPage() {
     queryFn: adminService.getAllCategories,
   });
 
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+    queryClient.invalidateQueries({ queryKey: ['categories'] });
+  };
+
   const createMutation = useMutation({
     mutationFn: adminService.createCategory,
     onSuccess: () => {
       setName('');
       setDescription('');
       toast.success('Category created');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      invalidate();
     },
     onError: (err) => toast.error(err.response?.data?.message || 'Failed to create category'),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }) => adminService.updateCategory(id, payload),
+    onSuccess: () => {
+      setEditingId(null);
+      toast.success('Category updated');
+      invalidate();
+    },
+    onError: (err) => toast.error(err.response?.data?.message || 'Failed to update category'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: adminService.deleteCategory,
     onSuccess: () => {
       toast.success('Category deleted');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+      invalidate();
     },
     onError: (err) => toast.error(err.response?.data?.message || 'Failed to delete category'),
   });
@@ -64,26 +81,81 @@ export function AdminCategoriesPage() {
           <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">
             <tr>
               <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Description</th>
               <th className="px-4 py-3">Slug</th>
-              <th className="px-4 py-3 text-right">Action</th>
+              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E5E7EB]">
-            {categories.map((cat) => (
-              <tr key={cat._id}>
-                <td className="px-4 py-3 font-medium text-[#111827]">{cat.name}</td>
-                <td className="px-4 py-3 font-mono text-xs text-[#6B7280]">{cat.slug}</td>
-                <td className="px-4 py-3 text-right">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => deleteMutation.mutate(cat._id)}
-                  >
-                    <Trash2 className="h-4 w-4 text-[#DC2626]" />
-                  </Button>
-                </td>
-              </tr>
-            ))}
+            {categories.map((cat) => {
+              const isEditing = editingId === cat._id;
+              return (
+                <tr key={cat._id}>
+                  <td className="px-4 py-3 font-medium text-[#111827]">
+                    {isEditing ? (
+                      <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
+                    ) : (
+                      cat.name
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-[#4B5563]">
+                    {isEditing ? (
+                      <Input
+                        value={editDescription}
+                        onChange={(e) => setEditDescription(e.target.value)}
+                      />
+                    ) : (
+                      cat.description || '—'
+                    )}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#6B7280]">{cat.slug}</td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex justify-end gap-1">
+                      {isEditing ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              updateMutation.mutate({
+                                id: cat._id,
+                                payload: { name: editName, description: editDescription },
+                              })
+                            }
+                          >
+                            <Check className="h-4 w-4 text-[#16A34A]" />
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                            <X className="h-4 w-4 text-[#6B7280]" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setEditingId(cat._id);
+                              setEditName(cat.name);
+                              setEditDescription(cat.description || '');
+                            }}
+                          >
+                            <Edit className="h-4 w-4 text-[#2563EB]" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => deleteMutation.mutate(cat._id)}
+                          >
+                            <Trash2 className="h-4 w-4 text-[#DC2626]" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

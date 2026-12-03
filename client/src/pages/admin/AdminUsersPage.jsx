@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { adminService } from '@/services/admin.service';
+import { useAuth } from '@/features/auth/AuthContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 
 export function AdminUsersPage() {
+  const { user: currentUser } = useAuth();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -20,6 +22,15 @@ export function AdminUsersPage() {
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
     onError: (err) => toast.error(err.response?.data?.message || 'Action failed'),
+  });
+
+  const roleMutation = useMutation({
+    mutationFn: ({ id, role }) => adminService.updateUserRole(id, role),
+    onSuccess: () => {
+      toast.success('User role updated');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (err) => toast.error(err.response?.data?.message || 'Unable to update role'),
   });
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
@@ -41,34 +52,49 @@ export function AdminUsersPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E5E7EB]">
-            {users.map((u) => (
-              <tr key={u._id}>
-                <td className="px-4 py-3 font-medium text-[#111827]">{u.name}</td>
-                <td className="px-4 py-3 text-[#4B5563]">{u.email}</td>
-                <td className="px-4 py-3 capitalize">{u.role}</td>
-                <td className="px-4 py-3">
-                  <Badge variant={u.accountStatus === 'active' ? 'success' : 'danger'}>
-                    {u.accountStatus}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  {u.role !== 'admin' && (
-                    <Button
-                      size="sm"
-                      variant={u.accountStatus === 'active' ? 'destructive' : 'outline'}
-                      onClick={() =>
-                        statusMutation.mutate({
-                          id: u._id,
-                          status: u.accountStatus === 'active' ? 'suspended' : 'active',
-                        })
-                      }
+            {users.map((u) => {
+              const isSelf = currentUser?.id === u._id || currentUser?._id === u._id;
+              return (
+                <tr key={u._id}>
+                  <td className="px-4 py-3 font-medium text-[#111827]">{u.name}</td>
+                  <td className="px-4 py-3 text-[#4B5563]">{u.email}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={u.role}
+                      disabled={isSelf || roleMutation.isPending}
+                      onChange={(e) => roleMutation.mutate({ id: u._id, role: e.target.value })}
+                      className="h-8 rounded-md border border-[#E5E7EB] bg-white px-2 text-xs capitalize disabled:opacity-50"
+                      aria-label={`Role for ${u.name}`}
                     >
-                      {u.accountStatus === 'active' ? 'Suspend' : 'Activate'}
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
+                      <option value="student">student</option>
+                      <option value="teacher">teacher</option>
+                      <option value="admin">admin</option>
+                    </select>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge variant={u.accountStatus === 'active' ? 'success' : 'danger'}>
+                      {u.accountStatus}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {!isSelf && (
+                      <Button
+                        size="sm"
+                        variant={u.accountStatus === 'active' ? 'destructive' : 'outline'}
+                        onClick={() =>
+                          statusMutation.mutate({
+                            id: u._id,
+                            status: u.accountStatus === 'active' ? 'suspended' : 'active',
+                          })
+                        }
+                      >
+                        {u.accountStatus === 'active' ? 'Deactivate' : 'Activate'}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

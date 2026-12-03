@@ -23,8 +23,12 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['student', 'instructor', 'admin'],
+      enum: ['student', 'teacher', 'admin'],
       default: 'student',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
     avatar: {
       url: { type: String, default: '' },

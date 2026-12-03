@@ -74,39 +74,11 @@ export function CourseDetailsPage() {
 
     setEnrolling(true);
     try {
-      if (effectivePrice === 0) {
-        await studentService.enrollFree(course._id);
-        toast.success('Enrolled! Starting course...');
-        queryClient.invalidateQueries({ queryKey: ['enrollment', course._id] });
-        navigate(`/learn/${course._id}`);
-      } else {
-        const loaded = await loadRazorpayScript();
-        if (!loaded) {
-          toast.error('Unable to load Razorpay checkout.');
-          return;
-        }
-        const order = await paymentService.createOrder(course._id);
-        const rzp = new window.Razorpay({
-          key: order.keyId,
-          amount: order.amount,
-          currency: order.currency,
-          name: 'Learnify',
-          description: order.courseTitle,
-          order_id: order.orderId,
-          prefill: { name: user?.name, email: user?.email },
-          handler: async (response) => {
-            try {
-              await paymentService.verifyPayment(response);
-              toast.success('Payment verified! Course unlocked.');
-              queryClient.invalidateQueries({ queryKey: ['enrollment', course._id] });
-              navigate(`/learn/${course._id}`);
-            } catch (verifyErr) {
-              toast.error(verifyErr.response?.data?.message || 'Payment verification failed');
-            }
-          },
-        });
-        rzp.open();
-      }
+      await studentService.enrollFree(course._id);
+      toast.success('Enrolled! Starting course...');
+      queryClient.invalidateQueries({ queryKey: ['enrollment', course._id] });
+      queryClient.invalidateQueries({ queryKey: ['student', 'my-learning'] });
+      navigate(`/learn/${course._id}`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to process enrollment');
     } finally {
@@ -185,7 +157,7 @@ export function CourseDetailsPage() {
             </div>
             <div className="mt-4 flex gap-2">
               <Button className="flex-1" size="lg" isLoading={enrolling} onClick={handleEnrollOrBuy}>
-                {isEnrolled ? 'Continue Learning' : effectivePrice === 0 ? 'Enroll for Free' : 'Buy Course'}
+                {isEnrolled ? 'Continue Learning' : effectivePrice === 0 ? 'Enroll for Free' : 'Enroll Now (Free Preview)'}
               </Button>
               {!isEnrolled && (
                 <Button variant="outline" size="lg" onClick={handleWishlist} aria-label="Add to wishlist">

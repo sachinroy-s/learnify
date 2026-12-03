@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 
 const STATUS_BADGE = {
   draft: 'default',
+  pending: 'warning',
   pending_review: 'warning',
   published: 'success',
   rejected: 'danger',
@@ -17,7 +18,7 @@ const STATUS_BADGE = {
 };
 
 export function InstructorDashboardPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['instructor', 'dashboard'],
     queryFn: instructorService.getDashboard,
   });
@@ -32,6 +33,15 @@ export function InstructorDashboardPage() {
         </div>
         <Skeleton className="h-64" />
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <EmptyState
+        title="Unable to load Teacher Dashboard"
+        description="Please refresh the page or check your connection."
+      />
     );
   }
 
@@ -85,9 +95,9 @@ export function InstructorDashboardPage() {
 
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#111827]">Recent Courses</h3>
+          <h3 className="text-lg font-semibold text-[#111827]">My Courses ({recentCourses.length})</h3>
           <Link to="/instructor/courses" className="text-sm font-medium text-[#2563EB] hover:underline">
-            View all
+            Manage all
           </Link>
         </div>
 
@@ -98,14 +108,19 @@ export function InstructorDashboardPage() {
                 <tr>
                   <th className="px-4 py-3">Course</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Students</th>
+                  <th className="px-4 py-3">Students Enrolled</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB]">
                 {recentCourses.map((c) => (
                   <tr key={c._id}>
-                    <td className="px-4 py-3 font-medium text-[#111827]">{c.title}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-[#111827]">{c.title}</p>
+                      {c.status === 'rejected' && c.rejectionReason && (
+                        <p className="mt-0.5 text-xs text-[#DC2626]">Reason: {c.rejectionReason}</p>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <Badge variant={STATUS_BADGE[c.status] || 'default'}>
                         {c.status.replace('_', ' ')}

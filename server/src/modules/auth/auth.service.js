@@ -33,6 +33,7 @@ export function sanitizeUser(user) {
     bio: user.bio,
     socialLinks: user.socialLinks,
     accountStatus: user.accountStatus,
+    isActive: user.isActive ?? true,
     emailVerified: user.emailVerified,
     createdAt: user.createdAt,
   };
@@ -54,7 +55,7 @@ export async function registerUser({ name, email, password, role = 'student', he
 
   const passwordHash = await bcrypt.hash(password, 12);
   const verificationToken = crypto.randomBytes(32).toString('hex');
-  const assignedRole = role === 'instructor' ? 'instructor' : 'student';
+  const assignedRole = role === 'teacher' || role === 'instructor' ? 'teacher' : 'student';
 
   const user = await User.create({
     name,
@@ -84,7 +85,7 @@ export async function loginUser({ email, password }) {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
   }
 
-  if (user.accountStatus !== 'active') {
+  if (user.isActive === false || user.accountStatus !== 'active') {
     throw new AppError('Your account has been suspended', 403, 'ACCOUNT_SUSPENDED');
   }
 
@@ -114,7 +115,7 @@ export async function refreshSession(refreshToken) {
     throw new AppError('Refresh token revoked or invalid', 401, 'UNAUTHORIZED');
   }
 
-  if (user.accountStatus !== 'active') {
+  if (user.isActive === false || user.accountStatus !== 'active') {
     throw new AppError('Your account has been suspended', 403, 'ACCOUNT_SUSPENDED');
   }
 

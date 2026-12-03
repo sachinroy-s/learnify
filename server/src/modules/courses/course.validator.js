@@ -7,8 +7,11 @@ export const createCourseSchema = {
     description: z.string().trim().min(5, 'Description must be at least 5 characters'),
     category: z.string().min(1, 'Category is required'),
     price: z.coerce.number().min(0).default(0),
-    discountPrice: z.coerce.number().min(0).nullable().optional(),
-    language: z.string().trim().min(2).default('English'),
+    discountPrice: z.preprocess(
+      (v) => (v === '' || v === null || v === undefined ? null : v),
+      z.coerce.number().min(0).nullable().optional()
+    ),
+    language: z.string().trim().optional().default('English'),
     difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'all']).default('beginner'),
     learningObjectives: z.array(z.string().trim().min(1)).optional().default([]),
     requirements: z.array(z.string().trim().min(1)).optional().default([]),

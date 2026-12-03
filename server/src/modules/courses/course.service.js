@@ -107,7 +107,7 @@ export async function getMarketplaceHighlights() {
       .limit(8)
       .lean(),
     Category.find({ isActive: true }).sort({ name: 1 }).limit(8).lean(),
-    User.find({ role: 'instructor', accountStatus: 'active' })
+    User.find({ role: 'teacher', accountStatus: 'active' })
       .select('name avatar headline bio')
       .limit(4)
       .lean(),
@@ -213,6 +213,13 @@ export async function createInstructorCourse(instructorId, payload) {
 
 export async function updateInstructorCourse(courseId, user, payload) {
   const course = await assertCourseOwnership(courseId, user);
+  if (user.role !== 'admin' && !['draft', 'rejected'].includes(course.status)) {
+    throw new AppError(
+      'Courses can only be edited while in draft or rejected status',
+      400,
+      'COURSE_LOCKED'
+    );
+  }
   if (payload.discountPrice !== undefined && payload.discountPrice !== null) {
     const nextPrice = payload.price !== undefined ? payload.price : course.price;
     if (payload.discountPrice >= nextPrice) {
@@ -226,6 +233,13 @@ export async function updateInstructorCourse(courseId, user, payload) {
 
 export async function deleteInstructorCourse(courseId, user) {
   const course = await assertCourseOwnership(courseId, user);
+  if (user.role !== 'admin' && !['draft', 'rejected'].includes(course.status)) {
+    throw new AppError(
+      'Courses can only be deleted while in draft or rejected status',
+      400,
+      'COURSE_LOCKED'
+    );
+  }
   if (course.totalEnrollments > 0) {
     throw new AppError('Cannot delete a course with enrolled students', 400, 'COURSE_HAS_ENROLLMENTS');
   }
@@ -255,7 +269,7 @@ export async function submitCourseForReview(courseId, user) {
     );
   }
 
-  course.status = 'pending_review';
+  course.status = 'pending';
   course.rejectionReason = '';
   await course.save();
   return course;

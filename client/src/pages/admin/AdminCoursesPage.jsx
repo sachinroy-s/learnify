@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { adminService } from '@/services/admin.service';
@@ -6,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 
 export function AdminCoursesPage() {
+  const [statusFilter, setStatusFilter] = useState('');
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'courses'],
-    queryFn: () => adminService.getCourses(),
+    queryKey: ['admin', 'courses', statusFilter],
+    queryFn: () => adminService.getCourses(statusFilter ? { status: statusFilter } : {}),
   });
 
   const modMutation = useMutation({
@@ -18,6 +20,7 @@ export function AdminCoursesPage() {
     onSuccess: () => {
       toast.success('Course moderation updated');
       queryClient.invalidateQueries({ queryKey: ['admin', 'courses'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] });
     },
     onError: (err) => toast.error(err.response?.data?.message || 'Moderation failed'),
   });
@@ -27,7 +30,26 @@ export function AdminCoursesPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-[#111827]">Course Moderation</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold text-[#111827]">Course Moderation</h2>
+        <div className="flex gap-2">
+          {[
+            { label: 'All', value: '' },
+            { label: 'Pending', value: 'pending' },
+            { label: 'Published', value: 'published' },
+            { label: 'Rejected', value: 'rejected' },
+          ].map((tab) => (
+            <Button
+              key={tab.label}
+              size="sm"
+              variant={statusFilter === tab.value ? 'primary' : 'outline'}
+              onClick={() => setStatusFilter(tab.value)}
+            >
+              {tab.label}
+            </Button>
+          ))}
+        </div>
+      </div>
       <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">
@@ -60,7 +82,7 @@ export function AdminCoursesPage() {
                         Approve
                       </Button>
                     )}
-                    {c.status === 'pending_review' && (
+                    {c.status === 'pending' && (
                       <Button
                         size="sm"
                         variant="destructive"

@@ -8,7 +8,7 @@ const router = Router();
 // Protected/preview playback endpoint (before instructor-only middleware)
 router.get('/:lessonId/play', optionalAuth, lessonController.playLesson);
 
-router.use(verifyJWT, requireRole('instructor', 'admin'));
+router.use(verifyJWT, requireRole('teacher', 'admin'));
 
 router.post(
   '/section/:sectionId',

@@ -7,6 +7,7 @@ export const lessonBodySchema = {
   body: z.object({
     title: z.string().trim().min(2).max(150),
     description: z.string().trim().max(2000).optional().default(''),
+    notes: z.string().trim().max(5000).optional().default(''),
     videoUrl: z.string().trim().optional().default(''),
     videoPublicId: z.string().trim().optional().default(''),
     duration: z.coerce.number().min(0).optional().default(0),

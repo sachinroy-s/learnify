@@ -1,10 +1,11 @@
 import { AppError } from '../../middleware/error.middleware.js';
 import { Course } from '../courses/course.model.js';
+import { Payment } from '../payments/payment.model.js';
 import { InstructorApplication } from './instructorApplication.model.js';
 
 export async function submitInstructorApplication(user, payload) {
-  if (user.role === 'instructor' || user.role === 'admin') {
-    throw new AppError('You are already an approved instructor', 400, 'ALREADY_INSTRUCTOR');
+  if (user.role === 'teacher' || user.role === 'admin') {
+    throw new AppError('You are already an approved teacher', 400, 'ALREADY_INSTRUCTOR');
   }
 
   const existing = await InstructorApplication.findOne({ user: user._id });
@@ -36,9 +37,18 @@ export async function getOwnApplicationStatus(userId) {
 
 export async function getInstructorDashboardStats(instructorId) {
   const courses = await Course.find({ instructor: instructorId })
-    .select('title slug status price discountPrice totalEnrollments averageRating totalReviews')
+    .select('title slug status price discountPrice totalEnrollments averageRating totalReviews rejectionReason')
     .sort({ updatedAt: -1 })
     .lean();
+
+  const courseIds = courses.map((c) => c._id);
+  const earningsAgg =
+    courseIds.length > 0
+      ? await Payment.aggregate([
+          { $match: { course: { $in: courseIds }, paymentStatus: 'paid' } },
+          { $group: { _id: null, total: { $sum: '$instructorEarnings' } } },
+        ])
+      : [];
 
   const totalCourses = courses.length;
   const publishedCourses = courses.filter((c) => c.status === 'published').length;
@@ -49,8 +59,8 @@ export async function getInstructorDashboardStats(instructorId) {
       totalCourses,
       publishedCourses,
       totalStudents,
-      totalEarnings: 0, // Populated from Payment records in Phase 9
+      totalEarnings: earningsAgg[0]?.total || 0,
     },
-    recentCourses: courses.slice(0, 5),
+    recentCourses: courses,
   };
 }

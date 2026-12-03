@@ -4,8 +4,8 @@ import jwt from 'jsonwebtoken';
 import { env } from '../src/config/env.js';
 
 const mockUsers = [
-  { _id: 'admin_1', name: 'Admin', email: 'admin@test.com', role: 'admin', accountStatus: 'active' },
-  { _id: 'stud_1', name: 'Student', email: 'stud@test.com', role: 'student', accountStatus: 'active' },
+  { _id: 'admin_1', name: 'Admin', email: 'admin@test.com', role: 'admin', accountStatus: 'active', isActive: true },
+  { _id: 'stud_1', name: 'Student', email: 'stud@test.com', role: 'student', accountStatus: 'active', isActive: true },
 ];
 
 const mockApp = {
@@ -34,10 +34,10 @@ vi.mock('../src/modules/users/user.model.js', () => ({
     findById: vi.fn((id) => ({
       select: vi.fn(async () => mockUsers.find((u) => u._id === id) || null),
     })),
-    findByIdAndUpdate: vi.fn(async (id, update) => {
+    findByIdAndUpdate: vi.fn((id, update) => {
       const u = mockUsers.find((x) => x._id === id);
       if (u) Object.assign(u, update);
-      return u;
+      return { select: vi.fn(async () => u || null) };
     }),
     countDocuments: vi.fn(async () => 1),
     find: vi.fn(() => ({
@@ -100,7 +100,7 @@ describe('Admin Governance & RBAC', () => {
 
     expect(res.status).toBe(200);
     expect(mockApp.status).toBe('approved');
-    expect(mockUsers[1].role).toBe('instructor');
+    expect(mockUsers[1].role).toBe('teacher');
   });
 
   it('requires rejectionReason when admin rejects a course', async () => {
@@ -111,5 +111,21 @@ describe('Admin Governance & RBAC', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('REASON_REQUIRED');
+  });
+
+  it('allows admin to change another user role and blocks changing own role', async () => {
+    const selfRes = await request(app)
+      .patch('/api/v1/admin/users/admin_1/role')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({ role: 'student' });
+    expect(selfRes.status).toBe(400);
+    expect(selfRes.body.code).toBe('SELF_ACTION_BLOCKED');
+
+    const okRes = await request(app)
+      .patch('/api/v1/admin/users/stud_1/role')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({ role: 'teacher' });
+    expect(okRes.status).toBe(200);
+    expect(mockUsers[1].role).toBe('teacher');
   });
 });

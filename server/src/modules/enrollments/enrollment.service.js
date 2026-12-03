@@ -10,15 +10,6 @@ export async function enrollFreeCourse(studentId, courseId) {
     throw new AppError('Course not found or unavailable', 404, 'COURSE_NOT_FOUND');
   }
 
-  const effectivePrice =
-    course.discountPrice !== null && course.discountPrice !== undefined && course.discountPrice < course.price
-      ? course.discountPrice
-      : course.price;
-
-  if (effectivePrice > 0) {
-    throw new AppError('Paid courses require checkout via Razorpay', 400, 'PAYMENT_REQUIRED');
-  }
-
   const existing = await Enrollment.findOne({ student: studentId, course: courseId }).lean();
   if (existing) {
     throw new AppError('You are already enrolled in this course', 409, 'ALREADY_ENROLLED');

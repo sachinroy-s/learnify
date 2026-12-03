@@ -9,9 +9,11 @@ export const registerSchema = {
       .min(8, 'Password must be at least 8 characters')
       .max(72, 'Password cannot exceed 72 characters'),
     role: z
-      .string()
+      .enum(['student', 'teacher'], {
+        errorMap: () => ({ message: 'Role must be either student or teacher' }),
+      })
       .optional()
-      .transform((val) => (val === 'instructor' ? 'instructor' : 'student')),
+      .default('student'),
     headline: z.string().trim().max(120).optional().default(''),
   }),
 };

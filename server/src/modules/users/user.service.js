@@ -5,7 +5,7 @@ import { User } from './user.model.js';
 export async function getInstructorPublicProfile(instructorId) {
   const instructor = await User.findOne({
     _id: instructorId,
-    role: { $in: ['instructor', 'admin'] },
+    role: { $in: ['teacher', 'admin'] },
     accountStatus: 'active',
   })
     .select('name avatar headline bio socialLinks createdAt')

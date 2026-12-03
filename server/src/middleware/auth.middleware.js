@@ -25,13 +25,15 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
     throw new AppError('User account no longer exists', 401, 'UNAUTHORIZED');
   }
 
-  if (user.accountStatus !== 'active') {
+  if (user.isActive === false || user.accountStatus !== 'active') {
     throw new AppError('Your account has been suspended', 403, 'ACCOUNT_SUSPENDED');
   }
 
   req.user = user;
   next();
 });
+
+export const authenticate = verifyJWT;
 
 /**
  * Attach req.user if a valid accessToken cookie is present; otherwise continue anonymously.
@@ -66,3 +68,5 @@ export function requireRole(...allowedRoles) {
     return next();
   };
 }
+
+export const authorizeRoles = requireRole;

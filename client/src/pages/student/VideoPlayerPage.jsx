@@ -15,9 +15,10 @@ export function VideoPlayerPage() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['learning', courseId],
     queryFn: () => studentService.getLearningState(courseId),
+    retry: false,
   });
 
   const flatLessons = useMemo(() => {
@@ -51,6 +52,25 @@ export function VideoPlayerPage() {
     return (
       <div className="mx-auto max-w-7xl p-6">
         <Skeleton className="h-[480px] w-full" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <h1 className="text-2xl font-bold text-[#111827]">Enrollment Required</h1>
+        <p className="mt-2 text-sm text-[#4B5563]">
+          {error?.response?.data?.message || 'You must enroll in this course to open the lesson player.'}
+        </p>
+        <div className="mt-5 flex justify-center gap-3">
+          <Link to="/explore">
+            <Button>Browse Courses</Button>
+          </Link>
+          <Link to="/my-learning">
+            <Button variant="outline">My Learning</Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -102,7 +122,7 @@ export function VideoPlayerPage() {
       {/* Top Learning Bar */}
       <header className="flex h-14 items-center justify-between border-b border-gray-800 bg-[#111827] px-4 text-white">
         <div className="flex items-center gap-3">
-          <Link to="/student" className="inline-flex items-center gap-1.5 text-sm text-gray-300 hover:text-white">
+          <Link to="/my-learning" className="inline-flex items-center gap-1.5 text-sm text-gray-300 hover:text-white">
             <ArrowLeft className="h-4 w-4" /> My Learning
           </Link>
           <span className="text-gray-600">|</span>
@@ -162,6 +182,13 @@ export function VideoPlayerPage() {
                 )}
               </div>
             </div>
+
+            {playableLesson?.notes && (
+              <div className="rounded-lg border border-[#E5E7EB] bg-white p-4">
+                <h3 className="text-sm font-semibold text-[#111827]">Lesson Notes</h3>
+                <p className="mt-1.5 whitespace-pre-line text-sm text-[#4B5563]">{playableLesson.notes}</p>
+              </div>
+            )}
 
             {playableLesson?.resources?.length > 0 && (
               <div>

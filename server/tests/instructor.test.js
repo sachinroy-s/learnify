@@ -4,9 +4,9 @@ import jwt from 'jsonwebtoken';
 import { env } from '../src/config/env.js';
 
 const mockUsers = [
-  { _id: 'inst_a', name: 'Instructor A', email: 'a@test.com', role: 'instructor', accountStatus: 'active' },
-  { _id: 'inst_b', name: 'Instructor B', email: 'b@test.com', role: 'instructor', accountStatus: 'active' },
-  { _id: 'stud_1', name: 'Student 1', email: 's@test.com', role: 'student', accountStatus: 'active' },
+  { _id: 'inst_a', name: 'Teacher A', email: 'a@test.com', role: 'teacher', accountStatus: 'active', isActive: true },
+  { _id: 'inst_b', name: 'Teacher B', email: 'b@test.com', role: 'teacher', accountStatus: 'active', isActive: true },
+  { _id: 'stud_1', name: 'Student 1', email: 's@test.com', role: 'student', accountStatus: 'active', isActive: true },
 ];
 
 const mockCourses = [
@@ -113,5 +113,22 @@ describe('Instructor Onboarding & Course Ownership', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('INCOMPLETE_CURRICULUM');
+  });
+
+  it('prevents a teacher from editing or deleting a published course (400 COURSE_LOCKED)', async () => {
+    mockCourses[0].status = 'published';
+
+    const editRes = await request(app)
+      .patch('/api/v1/courses/course_a')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({ title: 'Updated Published Title' });
+    expect(editRes.status).toBe(400);
+    expect(editRes.body.code).toBe('COURSE_LOCKED');
+
+    const delRes = await request(app)
+      .delete('/api/v1/courses/course_a')
+      .set('Cookie', cookieFor(mockUsers[0]));
+    expect(delRes.status).toBe(400);
+    expect(delRes.body.code).toBe('COURSE_LOCKED');
   });
 });

@@ -5,7 +5,7 @@ import { User } from '../modules/users/user.model.js';
 
 const DEV_ACCOUNTS = [
   {
-    name: 'Learnify Staff Admin',
+    name: 'Learnify Admin',
     email: 'admin@learnify.dev',
     password: 'Admin@12345',
     role: 'admin',
@@ -15,8 +15,8 @@ const DEV_ACCOUNTS = [
     name: 'Priya Nair (Teacher)',
     email: 'teacher@learnify.dev',
     password: 'Teacher@12345',
-    role: 'instructor',
-    headline: 'Senior Full-Stack Engineer & Instructor',
+    role: 'teacher',
+    headline: 'Senior Full-Stack Engineer & Teacher',
     bio: 'Teaching production MERN stack architecture, React, and system design.',
   },
   {
@@ -35,14 +35,17 @@ const DEFAULT_CATEGORIES = [
 ];
 
 /**
- * Seed default dev accounts (Admin/Staff, Instructor/Teacher, Student) and categories
- * in development mode only. Never runs in production.
+ * Seed default demo accounts (Admin, Teacher, Student) and categories
+ * in development mode (or when invoked from the standalone seed script).
  */
-export async function seedDevAccounts() {
-  if (env.NODE_ENV !== 'development') return;
+export async function seedDevAccounts({ force = false } = {}) {
+  if (!force && env.NODE_ENV !== 'development') return;
+
+  // Migrate any legacy 'instructor' users to 'teacher'
+  await User.updateMany({ role: 'instructor' }, { $set: { role: 'teacher' } });
 
   for (const acc of DEV_ACCOUNTS) {
-    const existing = await User.findOne({ email: acc.email }).select('_id');
+    const existing = await User.findOne({ email: acc.email }).select('_id role name');
     if (!existing) {
       const passwordHash = await bcrypt.hash(acc.password, 10);
       await User.create({
@@ -54,7 +57,10 @@ export async function seedDevAccounts() {
         bio: acc.bio || '',
         emailVerified: true,
         accountStatus: 'active',
+        isActive: true,
       });
+    } else if (existing.role !== acc.role || existing.name !== acc.name) {
+      await User.updateOne({ _id: existing._id }, { $set: { role: acc.role, name: acc.name } });
     }
   }
 

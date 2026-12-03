@@ -35,6 +35,12 @@ const lessonSchema = new mongoose.Schema(
       maxlength: 2000,
       default: '',
     },
+    notes: {
+      type: String,
+      trim: true,
+      maxlength: 5000,
+      default: '',
+    },
     videoUrl: {
       type: String,
       default: '',

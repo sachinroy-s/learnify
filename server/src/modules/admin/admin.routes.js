@@ -61,6 +61,7 @@ router.use(verifyJWT, requireRole('admin'));
 router.get('/stats', adminController.getStats);
 router.get('/users', adminController.getUsers);
 router.patch('/users/:id/status', validate(adminController.userStatusSchema), adminController.updateUserStatus);
+router.patch('/users/:id/role', validate(adminController.userRoleSchema), adminController.updateUserRole);
 router.get('/instructor-applications', adminController.getApplications);
 router.patch(
   '/instructor-applications/:id/review',

@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 
 const STATUS_BADGE = {
   draft: 'default',
+  pending: 'warning',
   pending_review: 'warning',
   published: 'success',
   rejected: 'danger',
@@ -103,7 +104,7 @@ export function InstructorCoursesPage() {
                           <Send className="h-3.5 w-3.5" /> Submit
                         </Button>
                       )}
-                      {course.totalEnrollments === 0 && (
+                      {['draft', 'rejected'].includes(course.status) && course.totalEnrollments === 0 && (
                         <Button
                           size="sm"
                           variant="ghost"

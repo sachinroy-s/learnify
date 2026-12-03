@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { authService } from '@/services/auth.service';
 import { useAuth } from '@/features/auth/AuthContext';
+import { getDashboardPath } from '@/routes/ProtectedRoute';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -16,15 +17,9 @@ const loginSchema = z.object({
 
 const DEV_QUICK_LOGINS = [
   { label: 'Student', email: 'student@learnify.dev', password: 'Student@12345' },
-  { label: 'Teacher (Instructor)', email: 'teacher@learnify.dev', password: 'Teacher@12345' },
-  { label: 'Staff (Admin)', email: 'admin@learnify.dev', password: 'Admin@12345' },
+  { label: 'Teacher', email: 'teacher@learnify.dev', password: 'Teacher@12345' },
+  { label: 'Admin', email: 'admin@learnify.dev', password: 'Admin@12345' },
 ];
-
-function getDashboardPath(role) {
-  if (role === 'admin') return '/admin';
-  if (role === 'instructor') return '/instructor';
-  return '/student';
-}
 
 export function LoginPage() {
   const { setUser } = useAuth();
@@ -63,7 +58,7 @@ export function LoginPage() {
         <CardHeader>
           <h1 className="text-2xl font-bold text-[#111827]">Sign in to Learnify</h1>
           <p className="mt-1 text-sm text-[#4B5563]">
-            Sign in as a Student, Teacher (Instructor), or Staff (Admin)
+            Sign in as a Student, Teacher, or Admin
           </p>
         </CardHeader>
         <CardContent>

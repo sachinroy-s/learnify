@@ -53,43 +53,43 @@ const router = Router();
 router.get('/', courseController.getCourses);
 router.get('/featured', courseController.getFeatured);
 
-// Instructor routes
+// Instructor / Teacher routes
 router.get(
   '/instructor/my-courses',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   courseController.getInstructorCourses
 );
 router.get(
   '/instructor/:courseId',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   courseController.getInstructorCourseById
 );
 router.post(
   '/',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   validate(createCourseSchema),
   courseController.createCourse
 );
 router.patch(
   '/:courseId',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   validate(updateCourseSchema),
   courseController.updateCourse
 );
 router.delete(
   '/:courseId',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   courseController.deleteCourse
 );
 router.post(
   '/:courseId/submit',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   courseController.submitCourse
 );
 

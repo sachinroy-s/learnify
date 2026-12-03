@@ -35,11 +35,11 @@ router.get('/all', verifyJWT, requireRole('admin'), categoryController.getAllCat
 router.post(
   '/',
   verifyJWT,
-  requireRole('instructor', 'admin'),
+  requireRole('teacher', 'admin'),
   validate(categoryController.categoryBodySchema),
   categoryController.create
 );
-router.patch('/:id', verifyJWT, requireRole('admin'), categoryController.update);
+router.patch('/:id', verifyJWT, requireRole('admin'), validate({ body: categoryController.categoryBodySchema.body.partial() }), categoryController.update);
 router.delete('/:id', verifyJWT, requireRole('admin'), categoryController.remove);
 
 export default router;

@@ -116,5 +116,9 @@ export async function toggleLessonCompletion(studentId, courseId, lessonId) {
   }
 
   await progress.save();
+  await Enrollment.findOneAndUpdate(
+    { student: studentId, course: courseId },
+    { progress: pct, completedLessons: progress.completedLessons }
+  );
   return { progress, certificate };
 }

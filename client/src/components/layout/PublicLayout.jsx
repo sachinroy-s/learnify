@@ -1,10 +1,12 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, Search, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Logo } from '@/components/common/Logo';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/features/auth/AuthContext';
+import { getDashboardPath } from '@/routes/ProtectedRoute';
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -29,12 +31,36 @@ export function PublicLayout() {
               <Link to="/categories" className="hover:text-[#111827]">
                 Categories
               </Link>
-              <Link
-                to={user?.role === 'instructor' || user?.role === 'admin' ? '/instructor' : '/teach'}
-                className="hover:text-[#111827]"
-              >
-                Teach
-              </Link>
+              {user?.role === 'admin' ? (
+                <Link to="/admin/dashboard" className="hover:text-[#111827]">
+                  Admin Panel
+                </Link>
+              ) : user?.role === 'teacher' ? (
+                <Link to="/teacher/dashboard" className="hover:text-[#111827]">
+                  Teacher Dashboard
+                </Link>
+              ) : user?.role === 'student' ? (
+                <>
+                  <Link to="/my-learning" className="hover:text-[#111827]">
+                    My Learning
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toast.info(
+                        'Teacher accounts need a separate signup. Please log out and register as a Teacher.'
+                      )
+                    }
+                    className="cursor-pointer hover:text-[#111827]"
+                  >
+                    Teach
+                  </button>
+                </>
+              ) : (
+                <Link to="/register?role=teacher" className="hover:text-[#111827]">
+                  Teach
+                </Link>
+              )}
               <Link to="/about" className="hover:text-[#111827]">
                 About
               </Link>
@@ -55,19 +81,13 @@ export function PublicLayout() {
           <div className="hidden items-center gap-3 md:flex">
             {isAuthenticated ? (
               <>
-                <Link
-                  to={
-                    user.role === 'admin'
-                      ? '/admin'
-                      : user.role === 'instructor'
-                        ? '/instructor'
-                        : '/student'
-                  }
-                >
-                  <Button variant="ghost" size="sm">
-                    Dashboard
-                  </Button>
-                </Link>
+                {user.role !== 'student' && (
+                  <Link to={getDashboardPath(user.role)}>
+                    <Button variant="ghost" size="sm">
+                      Dashboard
+                    </Button>
+                  </Link>
+                )}
                 <Badge variant="primary" className="capitalize">
                   {user.role}
                 </Badge>

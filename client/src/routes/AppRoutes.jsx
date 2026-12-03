@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { ProtectedRoute, RoleRoute } from '@/routes/ProtectedRoute';
+import { GuestRoute, ProtectedRoute, RoleRoute } from '@/routes/ProtectedRoute';
 import { HomePage } from '@/pages/public/HomePage';
 import { ExploreCoursesPage } from '@/pages/public/ExploreCoursesPage';
 import { CategoriesPage } from '@/pages/public/CategoriesPage';
@@ -49,7 +49,7 @@ import { PaymentHistoryPage } from '@/pages/student/PaymentHistoryPage';
 import { EmptyState } from '@/components/common/EmptyState';
 
 const STUDENT_NAV = [
-  { to: '/student', label: 'My Learning', icon: BookOpen, end: true },
+  { to: '/my-learning', label: 'My Learning', icon: BookOpen, end: true },
   { to: '/student/wishlist', label: 'Wishlist', icon: Heart },
   { to: '/student/certificates', label: 'Certificates', icon: Award },
   { to: '/student/payments', label: 'Payments', icon: CreditCard },
@@ -58,13 +58,13 @@ const STUDENT_NAV = [
 ];
 
 const INSTRUCTOR_NAV = [
-  { to: '/instructor', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/teacher/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/instructor/courses', label: 'My Courses', icon: BookOpen },
   { to: '/instructor/courses/new', label: 'Create Course', icon: PlusCircle },
 ];
 
 const ADMIN_NAV = [
-  { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/users', label: 'Users', icon: Users },
   { to: '/admin/applications', label: 'Instructor Apps', icon: FileCheck2 },
   { to: '/admin/courses', label: 'Courses', icon: BookOpen },
@@ -95,8 +95,10 @@ export function AppRoutes() {
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -110,6 +112,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/learn/:courseId" element={<VideoPlayerPage />} />
         <Route element={<DashboardLayout title="Student Learning Hub" navItems={STUDENT_NAV} />}>
+          <Route path="/my-learning" element={<StudentDashboardPage />} />
           <Route path="/student" element={<StudentDashboardPage />} />
           <Route path="/student/wishlist" element={<WishlistPage />} />
           <Route path="/student/certificates" element={<CertificatesPage />} />
@@ -119,10 +122,11 @@ export function AppRoutes() {
         </Route>
       </Route>
 
-      {/* Instructor Studio */}
+      {/* Teacher / Instructor Studio */}
       <Route element={<ProtectedRoute />}>
-        <Route element={<RoleRoute allowedRoles={['instructor', 'admin']} />}>
-          <Route element={<DashboardLayout title="Instructor Studio" navItems={INSTRUCTOR_NAV} />}>
+        <Route element={<RoleRoute allowedRoles={['teacher', 'admin']} />}>
+          <Route element={<DashboardLayout title="Teacher Studio" navItems={INSTRUCTOR_NAV} />}>
+            <Route path="/teacher/dashboard" element={<InstructorDashboardPage />} />
             <Route path="/instructor" element={<InstructorDashboardPage />} />
             <Route path="/instructor/courses" element={<InstructorCoursesPage />} />
             <Route path="/instructor/courses/new" element={<CourseBuilderPage />} />
@@ -135,6 +139,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<RoleRoute allowedRoles={['admin']} />}>
           <Route element={<DashboardLayout title="Admin Console" navItems={ADMIN_NAV} />}>
+            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/applications" element={<AdminApplicationsPage />} />

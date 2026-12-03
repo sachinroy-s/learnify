@@ -62,12 +62,20 @@ describe('Authentication & RBAC Endpoints', () => {
     mockUsers.length = 0;
   });
 
-  it('registers a student (ignoring client-supplied role) and sets HTTP-only cookies', async () => {
+  it('rejects invalid role tampering (e.g. role: admin) with 400 and registers student by default', async () => {
+    const tamperedRes = await request(app).post('/api/v1/auth/register').send({
+      name: 'Tamper User',
+      email: 'tamper@example.com',
+      password: 'Password123!',
+      role: 'admin',
+    });
+    expect(tamperedRes.status).toBe(400);
+    expect(tamperedRes.body.code).toBe('VALIDATION_ERROR');
+
     const res = await request(app).post('/api/v1/auth/register').send({
       name: 'Nithin Student',
       email: 'nithin@example.com',
       password: 'Password123!',
-      role: 'admin',
     });
 
     expect(res.status).toBe(201);
@@ -79,17 +87,17 @@ describe('Authentication & RBAC Endpoints', () => {
     expect(cookies.some((c) => c.startsWith('refreshToken=') && c.includes('HttpOnly'))).toBe(true);
   });
 
-  it('allows registering as a teacher (instructor) directly', async () => {
+  it('allows registering as a teacher directly', async () => {
     const res = await request(app).post('/api/v1/auth/register').send({
       name: 'New Teacher',
       email: 'teacher.signup@example.com',
       password: 'Password123!',
-      role: 'instructor',
+      role: 'teacher',
       headline: 'Cloud Architect',
     });
 
     expect(res.status).toBe(201);
-    expect(res.body.data.user.role).toBe('instructor');
+    expect(res.body.data.user.role).toBe('teacher');
   });
 
   it('rejects duplicate email registration with 409', async () => {

@@ -13,6 +13,10 @@ export const adminService = {
     const { data } = await apiClient.patch(`/admin/users/${userId}/status`, { accountStatus });
     return data.data.user;
   },
+  async updateUserRole(userId, role) {
+    const { data } = await apiClient.patch(`/admin/users/${userId}/role`, { role });
+    return data.data.user;
+  },
   async getApplications(params = {}) {
     const { data } = await apiClient.get('/admin/instructor-applications', { params });
     return data.data.applications;
@@ -35,6 +39,10 @@ export const adminService = {
   },
   async createCategory(payload) {
     const { data } = await apiClient.post('/categories', payload);
+    return data.data.category;
+  },
+  async updateCategory(id, payload) {
+    const { data } = await apiClient.patch(`/categories/${id}`, payload);
     return data.data.category;
   },
   async deleteCategory(id) {
