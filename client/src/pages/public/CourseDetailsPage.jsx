@@ -156,10 +156,16 @@ export function CourseDetailsPage() {
               )}
             </div>
             <div className="mt-4 flex gap-2">
-              <Button className="flex-1" size="lg" isLoading={enrolling} onClick={handleEnrollOrBuy}>
-                {isEnrolled ? 'Continue Learning' : effectivePrice === 0 ? 'Enroll for Free' : 'Enroll Now (Free Preview)'}
-              </Button>
-              {!isEnrolled && (
+              {user?.role === 'admin' ? (
+                <Button className="flex-1" size="lg" variant="secondary" disabled>
+                  Admin View Only
+                </Button>
+              ) : (
+                <Button className="flex-1" size="lg" isLoading={enrolling} onClick={handleEnrollOrBuy}>
+                  {isEnrolled ? 'Continue Learning' : effectivePrice === 0 ? 'Enroll for Free' : 'Enroll Now (Free Preview)'}
+                </Button>
+              )}
+              {!isEnrolled && user?.role !== 'admin' && (
                 <Button variant="outline" size="lg" onClick={handleWishlist} aria-label="Add to wishlist">
                   <Heart className="h-4 w-4" />
                 </Button>

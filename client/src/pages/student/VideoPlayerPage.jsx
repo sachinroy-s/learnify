@@ -110,6 +110,7 @@ export function VideoPlayerPage() {
       await studentService.submitReview(courseId, { rating, comment });
       toast.success('Thank you for your review!');
       setComment('');
+      queryClient.invalidateQueries({ queryKey: ['course'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to submit review');
     }

@@ -6,6 +6,8 @@ import { AppError } from '../../middleware/error.middleware.js';
 import { sendEmail } from '../../utils/email.js';
 import { User } from '../users/user.model.js';
 
+const BCRYPT_ROUNDS = env.NODE_ENV === 'test' ? 6 : 12;
+
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
@@ -53,7 +55,7 @@ export async function registerUser({ name, email, password, role = 'student', he
     throw new AppError('An account with this email already exists', 409, 'EMAIL_EXISTS');
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   const verificationToken = crypto.randomBytes(32).toString('hex');
   const assignedRole = role === 'teacher' || role === 'instructor' ? 'teacher' : 'student';
 

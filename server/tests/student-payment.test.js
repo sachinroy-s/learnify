@@ -6,6 +6,7 @@ import { env } from '../src/config/env.js';
 
 const mockUsers = [
   { _id: 'stud_1', name: 'Student One', email: 's1@test.com', role: 'student', accountStatus: 'active', isActive: true },
+  { _id: 'admin_1', name: 'Admin One', email: 'a1@test.com', role: 'admin', accountStatus: 'active', isActive: true },
 ];
 
 const mockCourses = [
@@ -161,5 +162,14 @@ describe('Student Enrollment, Protected Playback & Razorpay Payments', () => {
     expect(mockPayments[0].paymentStatus).toBe('paid');
     expect(mockPayments[0].instructorEarnings).toBe(700);
     expect(mockEnrollments).toHaveLength(1);
+  });
+
+  it('blocks admin from enrolling in courses (403 FORBIDDEN)', async () => {
+    const res = await request(app)
+      .post('/api/v1/enrollments/free')
+      .set('Cookie', cookieFor(mockUsers[1]))
+      .send({ courseId: 'free_1' });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('FORBIDDEN');
   });
 });
