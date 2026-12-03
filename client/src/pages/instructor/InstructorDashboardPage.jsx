@@ -14,6 +14,7 @@ const STATUS_BADGE = {
   pending_review: 'warning',
   published: 'success',
   rejected: 'danger',
+  unpublished: 'default',
   suspended: 'danger',
 };
 

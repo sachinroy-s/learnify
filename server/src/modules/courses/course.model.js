@@ -78,7 +78,7 @@ const courseSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['draft', 'pending', 'published', 'rejected', 'suspended'],
+      enum: ['draft', 'pending', 'published', 'rejected', 'unpublished', 'suspended'],
       default: 'draft',
     },
     rejectionReason: {

@@ -6,7 +6,10 @@ import { Lesson } from './lesson.model.js';
 export async function createLesson(sectionId, user, payload) {
   const section = await Section.findById(sectionId);
   if (!section) throw new AppError('Section not found', 404, 'SECTION_NOT_FOUND');
-  await assertCourseOwnership(section.course, user);
+  const course = await assertCourseOwnership(section.course, user);
+  if (user.role !== 'admin' && !['draft', 'rejected'].includes(course.status)) {
+    throw new AppError('Curriculum can only be modified while course is draft or rejected', 400, 'COURSE_LOCKED');
+  }
 
   const count = await Lesson.countDocuments({ section: section._id });
   const lesson = await Lesson.create({

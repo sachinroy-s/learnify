@@ -20,7 +20,7 @@ export const reviewAppSchema = {
 
 export const moderateCourseSchema = {
   body: z.object({
-    status: z.enum(['published', 'rejected', 'suspended']).optional(),
+    status: z.enum(['published', 'rejected', 'unpublished', 'suspended']).optional(),
     rejectionReason: z.string().trim().optional().default(''),
     isFeatured: z.boolean().optional(),
   }),

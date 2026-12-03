@@ -4,7 +4,10 @@ import { Lesson } from '../lessons/lesson.model.js';
 import { Section } from './section.model.js';
 
 export async function createSection(courseId, user, payload) {
-  await assertCourseOwnership(courseId, user);
+  const course = await assertCourseOwnership(courseId, user);
+  if (user.role !== 'admin' && !['draft', 'rejected'].includes(course.status)) {
+    throw new AppError('Curriculum can only be modified while course is draft or rejected', 400, 'COURSE_LOCKED');
+  }
   const count = await Section.countDocuments({ course: courseId });
   return Section.create({
     course: courseId,
