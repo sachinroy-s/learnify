@@ -25,22 +25,44 @@ export function PublicLayout() {
           <div className="flex items-center gap-6">
             <Logo />
             <nav className="hidden items-center gap-5 text-sm font-medium text-[#4B5563] md:flex">
-              <Link to="/explore" className="hover:text-[#111827]">
-                Explore
-              </Link>
-              <Link to="/categories" className="hover:text-[#111827]">
-                Categories
-              </Link>
               {user?.role === 'admin' ? (
-                <Link to="/admin/dashboard" className="hover:text-[#111827]">
-                  Admin Panel
-                </Link>
+                <>
+                  <Link to="/admin/dashboard" className="hover:text-[#111827]">
+                    Admin Dashboard
+                  </Link>
+                  <Link to="/admin/courses?status=pending" className="hover:text-[#111827]">
+                    Pending Courses
+                  </Link>
+                  <Link to="/admin/users" className="hover:text-[#111827]">
+                    Users
+                  </Link>
+                  <Link to="/admin/categories" className="hover:text-[#111827]">
+                    Categories
+                  </Link>
+                </>
               ) : user?.role === 'teacher' ? (
-                <Link to="/teacher/dashboard" className="hover:text-[#111827]">
-                  Teacher Dashboard
-                </Link>
+                <>
+                  <Link to="/explore" className="hover:text-[#111827]">
+                    Explore
+                  </Link>
+                  <Link to="/categories" className="hover:text-[#111827]">
+                    Categories
+                  </Link>
+                  <Link to="/instructor/courses" className="hover:text-[#111827]">
+                    My Courses
+                  </Link>
+                  <Link to="/teacher/dashboard" className="hover:text-[#111827]">
+                    Dashboard
+                  </Link>
+                </>
               ) : user?.role === 'student' ? (
                 <>
+                  <Link to="/explore" className="hover:text-[#111827]">
+                    Explore
+                  </Link>
+                  <Link to="/categories" className="hover:text-[#111827]">
+                    Categories
+                  </Link>
                   <Link to="/my-learning" className="hover:text-[#111827]">
                     My Learning
                   </Link>
@@ -57,13 +79,21 @@ export function PublicLayout() {
                   </button>
                 </>
               ) : (
-                <Link to="/register?role=teacher" className="hover:text-[#111827]">
-                  Teach
-                </Link>
+                <>
+                  <Link to="/explore" className="hover:text-[#111827]">
+                    Explore
+                  </Link>
+                  <Link to="/categories" className="hover:text-[#111827]">
+                    Categories
+                  </Link>
+                  <Link to="/register?role=teacher" className="hover:text-[#111827]">
+                    Teach
+                  </Link>
+                  <Link to="/about" className="hover:text-[#111827]">
+                    About
+                  </Link>
+                </>
               )}
-              <Link to="/about" className="hover:text-[#111827]">
-                About
-              </Link>
             </nav>
           </div>
 

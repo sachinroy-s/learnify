@@ -122,9 +122,9 @@ export function AppRoutes() {
         </Route>
       </Route>
 
-      {/* Teacher / Instructor Studio */}
+      {/* Teacher Studio (admin does not create courses) */}
       <Route element={<ProtectedRoute />}>
-        <Route element={<RoleRoute allowedRoles={['teacher', 'admin']} />}>
+        <Route element={<RoleRoute allowedRoles={['teacher']} />}>
           <Route element={<DashboardLayout title="Teacher Studio" navItems={INSTRUCTOR_NAV} />}>
             <Route path="/teacher/dashboard" element={<InstructorDashboardPage />} />
             <Route path="/instructor" element={<InstructorDashboardPage />} />

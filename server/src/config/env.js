@@ -23,6 +23,12 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   EMAIL_FROM: z.string().default('noreply@learnify.dev'),
+  DEV_ADMIN_EMAIL: z.string().optional().default('admin@learnify.dev'),
+  DEV_ADMIN_PASSWORD: z.string().optional().default('Admin@12345'),
+  DEV_TEACHER_EMAIL: z.string().optional().default('teacher@learnify.dev'),
+  DEV_TEACHER_PASSWORD: z.string().optional().default('Teacher@12345'),
+  DEV_STUDENT_EMAIL: z.string().optional().default('student@learnify.dev'),
+  DEV_STUDENT_PASSWORD: z.string().optional().default('Student@12345'),
 });
 
 const parsed = envSchema.safeParse(process.env);

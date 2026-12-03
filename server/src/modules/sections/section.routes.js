@@ -5,7 +5,7 @@ import * as sectionController from './section.controller.js';
 
 const router = Router();
 
-router.use(verifyJWT, requireRole('teacher', 'admin'));
+router.use(verifyJWT, requireRole('teacher'));
 
 router.post(
   '/course/:courseId',

@@ -25,6 +25,12 @@ export const loginSchema = {
   }),
 };
 
+export const devLoginSchema = {
+  body: z.object({
+    role: z.enum(['student', 'teacher', 'admin']),
+  }),
+};
+
 export const verifyEmailSchema = {
   body: z.object({
     token: z.string().min(1, 'Verification token is required'),

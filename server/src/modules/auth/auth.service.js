@@ -123,6 +123,33 @@ export async function refreshSession(refreshToken) {
   return { user: sanitizeUser(user), ...tokens };
 }
 
+export async function devLoginByRole(role) {
+  if (env.NODE_ENV === 'production') {
+    throw new AppError('Dev login is disabled in production', 403, 'FORBIDDEN');
+  }
+
+  const emailMap = {
+    admin: env.DEV_ADMIN_EMAIL,
+    teacher: env.DEV_TEACHER_EMAIL,
+    student: env.DEV_STUDENT_EMAIL,
+  };
+  const email = emailMap[role];
+  if (!email) {
+    throw new AppError('Invalid dev role', 400, 'VALIDATION_ERROR');
+  }
+
+  const user = await User.findOne({ email });
+  if (!user) {
+    throw new AppError('Dev account not seeded yet. Run npm run seed.', 404, 'USER_NOT_FOUND');
+  }
+  if (user.isActive === false || user.accountStatus !== 'active') {
+    throw new AppError('Your account has been suspended', 403, 'ACCOUNT_SUSPENDED');
+  }
+
+  const tokens = await issueTokens(user);
+  return { user: sanitizeUser(user), ...tokens };
+}
+
 export async function logoutUser(userId) {
   if (userId) {
     await User.findByIdAndUpdate(userId, { refreshTokenHash: null });

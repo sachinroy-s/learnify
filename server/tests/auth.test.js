@@ -179,4 +179,28 @@ describe('Authentication & RBAC Endpoints', () => {
     expect(logoutRes.status).toBe(200);
     expect(mockUsers[0].refreshTokenHash).toBeNull();
   });
+
+  it('supports dev-login in dev/test and blocks it in production', async () => {
+    mockUsers.push(
+      makeUserDoc({
+        _id: 'dev_teacher',
+        name: 'Priya Nair',
+        email: 'teacher@learnify.dev',
+        role: 'teacher',
+        accountStatus: 'active',
+        isActive: true,
+      })
+    );
+
+    const devRes = await request(app).post('/api/v1/auth/dev-login').send({ role: 'teacher' });
+    expect(devRes.status).toBe(200);
+    expect(devRes.body.data.user.role).toBe('teacher');
+
+    const { env } = await import('../src/config/env.js');
+    const prev = env.NODE_ENV;
+    env.NODE_ENV = 'production';
+    const prodRes = await request(app).post('/api/v1/auth/dev-login').send({ role: 'teacher' });
+    env.NODE_ENV = prev;
+    expect(prodRes.status).toBe(403);
+  });
 });

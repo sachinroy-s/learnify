@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,10 +16,10 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-const DEV_QUICK_LOGINS = [
-  { label: 'Student', email: 'student@learnify.dev', password: 'Student@12345' },
-  { label: 'Teacher', email: 'teacher@learnify.dev', password: 'Teacher@12345' },
-  { label: 'Admin', email: 'admin@learnify.dev', password: 'Admin@12345' },
+const DEV_ROLES = [
+  { label: 'Student', role: 'student' },
+  { label: 'Teacher', role: 'teacher' },
+  { label: 'Admin', role: 'admin' },
 ];
 
 export function LoginPage() {
@@ -26,10 +27,10 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname;
+  const [devLoadingRole, setDevLoadingRole] = useState(null);
 
   const {
     register,
-    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(loginSchema) });
@@ -46,10 +47,19 @@ export function LoginPage() {
     }
   };
 
-  const handleQuickLogin = (cred) => {
-    setValue('email', cred.email);
-    setValue('password', cred.password);
-    handleSubmit(onSubmit)();
+  const handleQuickLogin = async (role) => {
+    setDevLoadingRole(role);
+    try {
+      const res = await authService.devLogin(role);
+      const loggedInUser = res.data.user;
+      setUser(loggedInUser);
+      toast.success(`Signed in as ${loggedInUser.name}`);
+      navigate(from || getDashboardPath(loggedInUser.role), { replace: true });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Dev sign-in failed');
+    } finally {
+      setDevLoadingRole(null);
+    }
   };
 
   return (
@@ -57,9 +67,7 @@ export function LoginPage() {
       <Card className="w-full">
         <CardHeader>
           <h1 className="text-2xl font-bold text-[#111827]">Sign in to Learnify</h1>
-          <p className="mt-1 text-sm text-[#4B5563]">
-            Sign in as a Student, Teacher, or Admin
-          </p>
+          <p className="mt-1 text-sm text-[#4B5563]">Sign in as a Student, Teacher, or Admin</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -91,17 +99,18 @@ export function LoginPage() {
                 Dev Quick Sign-In
               </p>
               <div className="grid grid-cols-3 gap-2">
-                {DEV_QUICK_LOGINS.map((cred) => (
+                {DEV_ROLES.map((item) => (
                   <Button
-                    key={cred.label}
+                    key={item.role}
                     type="button"
                     variant="outline"
                     size="sm"
                     className="text-xs"
-                    disabled={isSubmitting}
-                    onClick={() => handleQuickLogin(cred)}
+                    disabled={isSubmitting || Boolean(devLoadingRole)}
+                    isLoading={devLoadingRole === item.role}
+                    onClick={() => handleQuickLogin(item.role)}
                   >
-                    {cred.label.split(' ')[0]}
+                    {item.label}
                   </Button>
                 ))}
               </div>
