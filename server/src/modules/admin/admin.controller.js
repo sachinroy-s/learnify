@@ -85,3 +85,19 @@ export const getPayments = asyncHandler(async (req, res) => {
   const { payments, meta } = await adminService.listAdminPayments(req.query);
   return sendResponse(res, { message: 'Payments fetched', data: { payments }, meta });
 });
+
+
+export const getCoursePreview = asyncHandler(async (req, res) => {
+  const data = await adminService.getAdminCoursePreview(req.params.id);
+  return sendResponse(res, { message: 'Course preview fetched', data });
+});
+
+export const getReviews = asyncHandler(async (req, res) => {
+  const { reviews, meta } = await adminService.listAdminReviews(req.query);
+  return sendResponse(res, { message: 'Reviews fetched', data: { reviews }, meta });
+});
+
+export const deleteReview = asyncHandler(async (req, res) => {
+  await adminService.deleteAdminReview(req.user._id, req.params.id, req.ip);
+  return sendResponse(res, { message: 'Review deleted' });
+});

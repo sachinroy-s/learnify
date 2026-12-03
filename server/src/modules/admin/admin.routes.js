@@ -69,11 +69,14 @@ router.patch(
   adminController.reviewApplication
 );
 router.get('/courses', adminController.getCourses);
+router.get('/courses/:id/preview', adminController.getCoursePreview);
 router.patch(
   '/courses/:id/moderate',
   validate(adminController.moderateCourseSchema),
   adminController.moderateCourse
 );
+router.get('/reviews', adminController.getReviews);
+router.delete('/reviews/:id', adminController.deleteReview);
 router.get('/payments', adminController.getPayments);
 router.get('/audit-logs', adminController.getAuditLogs);
 

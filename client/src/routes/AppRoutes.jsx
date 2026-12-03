@@ -8,6 +8,7 @@ import {
   FolderTree,
   Heart,
   LayoutDashboard,
+  MessageSquare,
   PlusCircle,
   ShieldAlert,
   User as UserIcon,
@@ -38,6 +39,7 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminApplicationsPage } from '@/pages/admin/AdminApplicationsPage';
 import { AdminCoursesPage } from '@/pages/admin/AdminCoursesPage';
 import { AdminCategoriesPage } from '@/pages/admin/AdminCategoriesPage';
+import { AdminReviewsPage } from '@/pages/admin/AdminReviewsPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage';
 import { VideoPlayerPage } from '@/pages/student/VideoPlayerPage';
@@ -69,6 +71,7 @@ const ADMIN_NAV = [
   { to: '/admin/applications', label: 'Instructor Apps', icon: FileCheck2 },
   { to: '/admin/courses', label: 'Courses', icon: BookOpen },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree },
+  { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
 ];
 
@@ -145,6 +148,7 @@ export function AppRoutes() {
             <Route path="/admin/applications" element={<AdminApplicationsPage />} />
             <Route path="/admin/courses" element={<AdminCoursesPage />} />
             <Route path="/admin/categories" element={<AdminCategoriesPage />} />
+            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
           </Route>
         </Route>

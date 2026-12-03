@@ -29,9 +29,20 @@ export const adminService = {
     const { data } = await apiClient.get('/admin/courses', { params });
     return { courses: data.data.courses, meta: data.meta };
   },
+  async getCoursePreview(courseId) {
+    const { data } = await apiClient.get(`/admin/courses/${courseId}/preview`);
+    return data.data;
+  },
   async moderateCourse(courseId, payload) {
     const { data } = await apiClient.patch(`/admin/courses/${courseId}/moderate`, payload);
     return data.data.course;
+  },
+  async getReviews(params = {}) {
+    const { data } = await apiClient.get('/admin/reviews', { params });
+    return { reviews: data.data.reviews, meta: data.meta };
+  },
+  async deleteReview(reviewId) {
+    await apiClient.delete(`/admin/reviews/${reviewId}`);
   },
   async getAllCategories() {
     const { data } = await apiClient.get('/categories/all');

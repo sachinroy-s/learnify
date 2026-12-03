@@ -1,18 +1,22 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminService } from '@/services/admin.service';
 import { useAuth } from '@/features/auth/AuthContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
+  const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'users'],
-    queryFn: () => adminService.getUsers(),
+    queryKey: ['admin', 'users', search],
+    queryFn: () => adminService.getUsers(search.trim() ? { q: search.trim() } : {}),
   });
 
   const statusMutation = useMutation({
@@ -39,7 +43,19 @@ export function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-[#111827]">User Management</h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold text-[#111827]">User Management</h2>
+        <div className="relative w-full max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name or email..."
+            className="pl-9"
+          />
+        </div>
+      </div>
       <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">

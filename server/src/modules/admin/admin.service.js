@@ -3,8 +3,12 @@ import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js'
 import { Course } from '../courses/course.model.js';
 import { Enrollment } from '../enrollments/enrollment.model.js';
 import { InstructorApplication } from '../instructors/instructorApplication.model.js';
+import { Lesson } from '../lessons/lesson.model.js';
 import { Notification } from '../notifications/notification.model.js';
 import { Payment } from '../payments/payment.model.js';
+import { Review } from '../reviews/review.model.js';
+import { recalculateCourseRating } from '../reviews/review.service.js';
+import { Section } from '../sections/section.model.js';
 import { User } from '../users/user.model.js';
 import { AuditLog } from './auditLog.model.js';
 
@@ -72,6 +76,10 @@ export async function listUsers(query = {}) {
   const filter = {};
   if (query.role) filter.role = query.role;
   if (query.accountStatus) filter.accountStatus = query.accountStatus;
+  if (query.q && query.q.trim()) {
+    const regex = new RegExp(query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: regex }, { email: regex }];
+  }
 
   const [users, total] = await Promise.all([
     User.find(filter).select('-passwordHash').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
@@ -255,4 +263,63 @@ export async function listAdminPayments(query = {}) {
     Payment.countDocuments(),
   ]);
   return { payments, meta: buildPaginationMeta({ page, limit, total }) };
+}
+
+
+export async function getAdminCoursePreview(courseId) {
+  const course = await Course.findById(courseId)
+    .populate('instructor', 'name email headline')
+    .populate('category', 'name slug')
+    .lean();
+  if (!course) throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+
+  const [sections, lessons] = await Promise.all([
+    Section.find({ course: course._id }).sort({ order: 1 }).lean(),
+    Lesson.find({ course: course._id }).sort({ order: 1 }).lean(),
+  ]);
+
+  const lessonsBySection = new Map();
+  for (const les of lessons) {
+    const key = les.section.toString();
+    if (!lessonsBySection.has(key)) lessonsBySection.set(key, []);
+    lessonsBySection.get(key).push(les);
+  }
+
+  return {
+    course,
+    curriculum: sections.map((s) => ({
+      ...s,
+      lessons: lessonsBySection.get(s._id.toString()) || [],
+    })),
+  };
+}
+
+export async function listAdminReviews(query = {}) {
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
+  const [reviews, total] = await Promise.all([
+    Review.find()
+      .populate('student', 'name email')
+      .populate('course', 'title slug')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Review.countDocuments(),
+  ]);
+  return { reviews, meta: buildPaginationMeta({ page, limit, total }) };
+}
+
+export async function deleteAdminReview(adminId, reviewId, ipAddress) {
+  const review = await Review.findByIdAndDelete(reviewId);
+  if (!review) throw new AppError('Review not found', 404, 'REVIEW_NOT_FOUND');
+
+  await recalculateCourseRating(review.course);
+  await recordAudit({
+    actorId: adminId,
+    action: 'REVIEW_DELETED',
+    targetType: 'Review',
+    targetId: review._id,
+    metadata: { course: review.course, student: review.student },
+    ipAddress,
+  });
 }
