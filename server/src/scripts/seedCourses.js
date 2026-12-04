@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import { connectDB, disconnectDB } from '../config/db.js';
@@ -27,53 +29,33 @@ const DEFAULT_CATEGORIES = [
   },
 ];
 
-export const YOUTUBE_FREE_COURSES = [
-  {
-    slug: 'yt-modern-react-fundamentals',
-    title: 'Modern React Fundamentals (Free Curated)',
-    categorySlug: 'web-development',
-    difficulty: 'beginner',
-    language: 'English',
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const YOUTUBE_FREE_COURSES_PATH = path.resolve(__dirname, '../seed/youtubeFreeCourses.json');
+
+function toSeedSlug(title) {
+  return `yt-${title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 70)}`;
+}
+
+export function loadYouTubeFreeCourses() {
+  const raw = fs.readFileSync(YOUTUBE_FREE_COURSES_PATH, 'utf-8');
+  const parsed = JSON.parse(raw);
+  const items = Array.isArray(parsed) ? parsed : parsed.courses || [];
+  return items.map((item) => ({
+    slug: item.slug || toSeedSlug(item.title),
+    title: item.title,
+    url: item.url,
+    categorySlug: item.category || item.categorySlug,
+    difficulty: item.difficulty || 'beginner',
+    language: item.language || 'English',
     price: 0,
-    url: 'PASTE_YOUTUBE_LINK_HERE',
-  },
-  {
-    slug: 'yt-nodejs-rest-apis',
-    title: 'Node.js & Express REST APIs (Free Curated)',
-    categorySlug: 'web-development',
-    difficulty: 'intermediate',
-    language: 'English',
-    price: 0,
-    url: 'PASTE_YOUTUBE_LINK_HERE',
-  },
-  {
-    slug: 'yt-figma-ui-systems',
-    title: 'Figma Design Systems Crash Course (Free Curated)',
-    categorySlug: 'ui-ux-design',
-    difficulty: 'beginner',
-    language: 'English',
-    price: 0,
-    url: 'PASTE_YOUTUBE_LINK_HERE',
-  },
-  {
-    slug: 'yt-python-data-analysis',
-    title: 'Python for Data Analysis with Pandas (Free Curated)',
-    categorySlug: 'data-science',
-    difficulty: 'beginner',
-    language: 'English',
-    price: 0,
-    url: 'PASTE_YOUTUBE_LINK_HERE',
-  },
-  {
-    slug: 'yt-machine-learning-foundations',
-    title: 'Machine Learning Foundations (Free Curated)',
-    categorySlug: 'data-science',
-    difficulty: 'intermediate',
-    language: 'English',
-    price: 0,
-    url: 'PASTE_YOUTUBE_LINK_HERE',
-  },
-];
+  }));
+}
+
+export const YOUTUBE_FREE_COURSES = loadYouTubeFreeCourses();
 
 export const DEMO_PAID_COURSES = [
   {

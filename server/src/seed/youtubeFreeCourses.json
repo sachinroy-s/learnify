@@ -1,0 +1,35 @@
+{
+  "_comment": "Replace url ('PASTE_YOUTUBE_LINK_HERE') with a real YouTube playlist or video URL, then run `npm run seed:courses` in server/.",
+  "courses": [
+    {
+      "title": "Modern React Fundamentals (Free Curated)",
+      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "category": "web-development",
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Node.js & Express REST APIs (Free Curated)",
+      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "category": "web-development",
+      "difficulty": "intermediate"
+    },
+    {
+      "title": "Figma Design Systems Crash Course (Free Curated)",
+      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "category": "ui-ux-design",
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Python for Data Analysis with Pandas (Free Curated)",
+      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "category": "data-science",
+      "difficulty": "beginner"
+    },
+    {
+      "title": "Machine Learning Foundations (Free Curated)",
+      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "category": "data-science",
+      "difficulty": "intermediate"
+    }
+  ]
+}

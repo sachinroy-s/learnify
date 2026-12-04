@@ -142,10 +142,11 @@ export function VideoPlayerPage() {
               playableLesson.youtubeVideoId && playableLesson.youtubeVideoId !== 'REPLACE_ME' ? (
                 <iframe
                   key={playableLesson._id}
-                  src={`https://www.youtube.com/embed/${playableLesson.youtubeVideoId}?start=${playableLesson.startSeconds || 0}${playableLesson.endSeconds ? `&end=${playableLesson.endSeconds}` : ''}&rel=0`}
+                  src={`https://www.youtube-nocookie.com/embed/${playableLesson.youtubeVideoId}?start=${playableLesson.startSeconds || 0}${playableLesson.endSeconds ? `&end=${playableLesson.endSeconds}` : ''}`}
                   title={playableLesson.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
+                  loading="lazy"
                   className="h-full w-full border-0"
                 />
               ) : (

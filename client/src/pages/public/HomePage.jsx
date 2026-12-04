@@ -72,7 +72,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['marketplace', 'featured'],
     queryFn: marketplaceService.getFeatured,
   });
@@ -253,6 +253,15 @@ export function HomePage() {
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {isLoading ? (
             Array.from({ length: 4 }).map((_, i) => <CourseCardSkeleton key={i} />)
+          ) : isError ? (
+            <div className="col-span-full">
+              <EmptyState
+                title="Unable to load trending courses"
+                description="Please try again in a moment."
+                actionLabel="Retry"
+                onAction={() => refetch()}
+              />
+            </div>
           ) : trendingCourses.length > 0 ? (
             trendingCourses.map((course) => <CourseCard key={course._id} course={course} />)
           ) : (

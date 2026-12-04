@@ -16,6 +16,8 @@ const wrapQuery = (value) => ({
   select: () => wrapQuery(value),
   populate: () => wrapQuery(value),
   sort: () => wrapQuery(value),
+  skip: () => wrapQuery(value),
+  limit: () => wrapQuery(value),
   lean: async () => value,
 });
 
@@ -45,6 +47,29 @@ vi.mock('../src/modules/users/user.model.js', () => ({
 
 vi.mock('../src/modules/courses/course.model.js', () => ({
   Course: {
+    find: vi.fn((filter) => {
+      const matches = store.courses.filter((c) => {
+        if (filter.status && c.status !== filter.status) return false;
+        if (filter.$and) {
+          for (const clause of filter.$and) {
+            if (clause.$or) {
+              const ok = clause.$or.some((cond) => {
+                if (cond.price === 0) return c.price === 0;
+                if (cond.discountPrice === 0) return c.discountPrice === 0;
+                if (cond.discountPrice === null) return c.discountPrice === null;
+                if (cond.discountPrice?.$exists === false) return c.discountPrice === undefined;
+                if (cond.discountPrice?.$gt === 0) return typeof c.discountPrice === 'number' && c.discountPrice > 0;
+                return false;
+              });
+              if (!ok) return false;
+            }
+            if (clause.price?.$gt === 0 && !(c.price > 0)) return false;
+          }
+        }
+        return true;
+      });
+      return wrapQuery(matches);
+    }),
     findOne: vi.fn((filter) => {
       const doc =
         store.courses.find(
@@ -107,7 +132,9 @@ vi.mock('../src/modules/reviews/review.model.js', () => ({
 }));
 
 const { seedBuiltInCourses } = await import('../src/scripts/seedCourses.js');
-const { getPublishedCourseBySlug } = await import('../src/modules/courses/course.service.js');
+const { getPublishedCourseBySlug, listPublishedCourses } = await import(
+  '../src/modules/courses/course.service.js'
+);
 
 describe('youtubeService URL & chapter parsing', () => {
   it('parses playlist URLs', () => {
@@ -239,5 +266,19 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     expect(summary).toEqual({ created: 7, skipped: 1, failed: 0 });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('YOUTUBE_API_KEY is missing'));
     warnSpy.mockRestore();
+  });
+
+  it('filters Explore courses by effectivePrice for free vs paid', async () => {
+    store.courses.push(
+      { _id: 'c_free', title: 'Free Course', status: 'published', price: 0 },
+      { _id: 'c_disc_free', title: 'Discounted Free', status: 'published', price: 999, discountPrice: 0 },
+      { _id: 'c_paid', title: 'Paid Course', status: 'published', price: 999, discountPrice: 499 }
+    );
+
+    const freeRes = await listPublishedCourses({ price: 'free' });
+    expect(freeRes.courses.map((c) => c._id)).toEqual(['c_free', 'c_disc_free']);
+
+    const paidRes = await listPublishedCourses({ price: 'paid' });
+    expect(paidRes.courses.map((c) => c._id)).toEqual(['c_paid']);
   });
 });

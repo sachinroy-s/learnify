@@ -30,6 +30,11 @@ export function CourseCard({ course }) {
             {course.category.name}
           </Badge>
         )}
+        {course.isDemo && (
+          <Badge variant="warning" className="absolute right-3 top-3">
+            Demo
+          </Badge>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-4">
@@ -50,17 +55,24 @@ export function CourseCard({ course }) {
             <Clock className="h-3.5 w-3.5" />
             {formatDuration(course.totalDuration)}
           </span>
+          <span>{course.totalLessons || 0} lessons</span>
         </div>
 
         <div className="mt-auto flex items-center justify-between border-t border-[#F3F4F6] pt-3">
           <div className="flex items-baseline gap-2">
-            <span className="font-mono text-base font-bold text-[#111827]">
-              {formatINR(effectivePrice)}
-            </span>
-            {hasDiscount && (
-              <span className="font-mono text-xs text-[#6B7280] line-through">
-                {formatINR(course.price)}
-              </span>
+            {effectivePrice === 0 ? (
+              <Badge variant="success">Free</Badge>
+            ) : (
+              <>
+                <span className="font-mono text-base font-bold text-[#111827]">
+                  {formatINR(effectivePrice)}
+                </span>
+                {hasDiscount && (
+                  <span className="font-mono text-xs text-[#6B7280] line-through">
+                    {formatINR(course.price)}
+                  </span>
+                )}
+              </>
             )}
           </div>
           <span className="text-xs capitalize text-[#6B7280]">{course.difficulty}</span>

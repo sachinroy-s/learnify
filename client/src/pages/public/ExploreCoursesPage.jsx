@@ -34,7 +34,7 @@ export function ExploreCoursesPage() {
     queryFn: marketplaceService.getCategories,
   });
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['courses', { q, category, price, difficulty, minRating, sort, page }],
     queryFn: () =>
       marketplaceService.getCourses({ q, category, price, difficulty, minRating, sort, page }),
@@ -166,6 +166,13 @@ export function ExploreCoursesPage() {
                 <CourseCardSkeleton key={i} />
               ))}
             </div>
+          ) : isError ? (
+            <EmptyState
+              title="Unable to load courses"
+              description="Something went wrong while fetching courses. Please try again."
+              actionLabel="Retry"
+              onAction={() => refetch()}
+            />
           ) : courses.length > 0 ? (
             <>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

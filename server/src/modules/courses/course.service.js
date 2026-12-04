@@ -49,10 +49,11 @@ const SORT_MAP = {
 export async function listPublishedCourses(query = {}) {
   const { page, limit, skip } = parsePagination(query);
   const filter = { status: 'published' };
+  const andClauses = [];
 
   if (query.q && query.q.trim()) {
     const regex = new RegExp(query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ title: regex }, { subtitle: regex }];
+    andClauses.push({ $or: [{ title: regex }, { subtitle: regex }] });
   }
 
   if (query.category) {
@@ -66,9 +67,16 @@ export async function listPublishedCourses(query = {}) {
   }
 
   if (query.price === 'free') {
-    filter.price = 0;
+    andClauses.push({ $or: [{ price: 0 }, { discountPrice: 0 }] });
   } else if (query.price === 'paid') {
-    filter.price = { $gt: 0 };
+    andClauses.push({
+      price: { $gt: 0 },
+      $or: [{ discountPrice: null }, { discountPrice: { $exists: false } }, { discountPrice: { $gt: 0 } }],
+    });
+  }
+
+  if (andClauses.length > 0) {
+    filter.$and = andClauses;
   }
 
   if (query.minRating) {

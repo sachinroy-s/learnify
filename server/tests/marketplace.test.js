@@ -33,6 +33,8 @@ const mockLessons = [
     order: 1,
     isPreview: false,
     videoUrl: 'https://cdn.example.com/secret-paid.mp4',
+    videoProvider: 'youtube',
+    youtubeVideoId: 'secret_yt_123',
   },
 ];
 
@@ -123,6 +125,7 @@ describe('Public Marketplace Endpoints', () => {
     expect(lessons[0].previewVideoUrl).toBe('https://cdn.example.com/preview.mp4');
     expect(lessons[1].previewVideoUrl).toBeUndefined();
     expect(lessons[1].videoUrl).toBeUndefined();
+    expect(lessons[1].youtubeVideoId).toBeUndefined();
   });
 
   it('POST /api/v1/contact validates and accepts contact messages', async () => {

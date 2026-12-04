@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock, Globe, Heart, PlayCircle, Star, Users, X } from 'lucide-react';
+import { Check, Clock, ExternalLink, Globe, Heart, PlayCircle, Star, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { marketplaceService } from '@/services/marketplace.service';
 import { studentService } from '@/services/student.service';
@@ -100,7 +100,10 @@ export function CourseDetailsPage() {
       <section className="bg-[#111827] text-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-3 lg:px-8">
           <div className="space-y-4 lg:col-span-2">
-            {course.category?.name && <Badge variant="primary">{course.category.name}</Badge>}
+            <div className="flex flex-wrap items-center gap-2">
+              {course.category?.name && <Badge variant="primary">{course.category.name}</Badge>}
+              {course.isDemo && <Badge variant="warning">Demo course</Badge>}
+            </div>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{course.title}</h1>
             {course.subtitle && <p className="text-base text-gray-300">{course.subtitle}</p>}
 
@@ -130,6 +133,37 @@ export function CourseDetailsPage() {
                   {course.instructor.name}
                 </Link>
               </p>
+            )}
+            {course.isExternal && (course.sourceChannelName || course.sourceUrl) && (
+              <div className="flex flex-wrap items-center gap-3 text-xs text-gray-300">
+                {course.sourceChannelName && (
+                  <span>
+                    Video content by{' '}
+                    {course.sourceChannelUrl ? (
+                      <a
+                        href={course.sourceChannelUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-blue-400 hover:underline"
+                      >
+                        {course.sourceChannelName}
+                      </a>
+                    ) : (
+                      <span className="font-medium text-white">{course.sourceChannelName}</span>
+                    )}
+                  </span>
+                )}
+                {course.sourceUrl && (
+                  <a
+                    href={course.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-blue-400 hover:underline"
+                  >
+                    Watch on YouTube <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
             )}
           </div>
 
@@ -219,7 +253,9 @@ export function CourseDetailsPage() {
               )}
             </div>
             <p className="mt-3 text-center text-xs text-[#6B7280]">
-              Full lifetime access · Certificate of completion
+              {effectivePrice > 0
+                ? 'Demo payments only. No real money is charged.'
+                : 'Full lifetime access · Certificate of completion'}
             </p>
           </div>
         </div>
@@ -311,10 +347,11 @@ export function CourseDetailsPage() {
               {previewLesson.videoProvider === 'youtube' ? (
                 previewLesson.youtubeVideoId && previewLesson.youtubeVideoId !== 'REPLACE_ME' ? (
                   <iframe
-                    src={`https://www.youtube.com/embed/${previewLesson.youtubeVideoId}?start=${previewLesson.startSeconds || 0}${previewLesson.endSeconds ? `&end=${previewLesson.endSeconds}` : ''}&rel=0`}
+                    src={`https://www.youtube-nocookie.com/embed/${previewLesson.youtubeVideoId}?start=${previewLesson.startSeconds || 0}${previewLesson.endSeconds ? `&end=${previewLesson.endSeconds}` : ''}`}
                     title={previewLesson.title}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
+                    loading="lazy"
                     className="h-full w-full border-0"
                   />
                 ) : (
