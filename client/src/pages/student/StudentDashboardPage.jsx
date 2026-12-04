@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Award, BookOpen, CheckCircle2, PlayCircle } from 'lucide-react';
 import { studentService } from '@/services/student.service';
@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 
 export function StudentDashboardPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { data: enrollments = [], isLoading } = useQuery({
     queryKey: ['student', 'my-learning'],
     queryFn: studentService.getMyLearning,
@@ -126,6 +127,8 @@ export function StudentDashboardPage() {
           <EmptyState
             title="You are not enrolled in any courses yet"
             description="Explore our catalog to find your next course."
+            actionLabel="Explore courses"
+            onAction={() => navigate('/explore')}
           />
         )}
       </div>

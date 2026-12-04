@@ -7,6 +7,7 @@ import { Review } from '../reviews/review.model.js';
 import { Section } from '../sections/section.model.js';
 import { User } from '../users/user.model.js';
 import { Course } from './course.model.js';
+import { withEffectivePrice } from '../../utils/pricing.js';
 
 function slugifyTitle(title) {
   const base = title
@@ -89,7 +90,10 @@ export async function listPublishedCourses(query = {}) {
     Course.countDocuments(filter),
   ]);
 
-  return { courses, meta: buildPaginationMeta({ page, limit, total }) };
+  return {
+    courses: courses.map(withEffectivePrice),
+    meta: buildPaginationMeta({ page, limit, total }),
+  };
 }
 
 export async function getMarketplaceHighlights() {
@@ -113,7 +117,12 @@ export async function getMarketplaceHighlights() {
       .lean(),
   ]);
 
-  return { featuredCourses, trendingCourses, categories, instructors };
+  return {
+    featuredCourses: featuredCourses.map(withEffectivePrice),
+    trendingCourses: trendingCourses.map(withEffectivePrice),
+    categories,
+    instructors,
+  };
 }
 
 export async function getPublishedCourseBySlug(slug) {
@@ -162,7 +171,20 @@ export async function getPublishedCourseBySlug(slug) {
     lessons: lessonsBySection.get(sec._id.toString()) || [],
   }));
 
-  return { course, curriculum, reviews };
+  return { course: withEffectivePrice(course), curriculum, reviews };
+}
+
+export async function getPublishedCourseById(courseId) {
+  const course = await Course.findOne({ _id: courseId, status: 'published' })
+    .populate('instructor', 'name avatar headline')
+    .populate('category', 'name slug')
+    .lean();
+
+  if (!course) {
+    throw new AppError('Course not found', 404, 'COURSE_NOT_FOUND');
+  }
+
+  return withEffectivePrice(course);
 }
 
 

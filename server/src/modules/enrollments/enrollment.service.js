@@ -1,5 +1,6 @@
 import { AppError } from '../../middleware/error.middleware.js';
 import { Course } from '../courses/course.model.js';
+import { getEffectivePrice } from '../../utils/pricing.js';
 import { Notification } from '../notifications/notification.model.js';
 import { Progress } from '../progress/progress.model.js';
 import { Enrollment } from './enrollment.model.js';
@@ -50,10 +51,7 @@ export async function enrollFreeCourse(studentId, courseId) {
     throw new AppError('Teachers cannot enroll in their own course', 403, 'SELF_ENROLLMENT_FORBIDDEN');
   }
 
-  const effectivePrice =
-    course.discountPrice !== null && course.discountPrice !== undefined && course.discountPrice < course.price
-      ? course.discountPrice
-      : course.price;
+  const effectivePrice = getEffectivePrice(course);
 
   if (effectivePrice > 0) {
     throw new AppError('Paid courses require checkout before enrollment', 400, 'PAYMENT_REQUIRED');

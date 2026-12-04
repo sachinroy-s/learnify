@@ -5,7 +5,6 @@ import { Check, Clock, Globe, Heart, PlayCircle, Star, Users, X } from 'lucide-r
 import { toast } from 'sonner';
 import { marketplaceService } from '@/services/marketplace.service';
 import { studentService } from '@/services/student.service';
-import { loadRazorpayScript, paymentService } from '@/services/payment.service';
 import { useAuth } from '@/features/auth/AuthContext';
 import { formatDuration, formatINR } from '@/utils/formatters';
 import { Badge } from '@/components/ui/Badge';
@@ -55,23 +54,19 @@ export function CourseDetailsPage() {
   }
 
   const { course, curriculum, reviews } = data;
-  const hasDiscount =
-    course.discountPrice !== null &&
-    course.discountPrice !== undefined &&
-    course.discountPrice < course.price;
-  const effectivePrice = hasDiscount ? course.discountPrice : course.price;
+  const effectivePrice = course.effectivePrice ?? course.price;
+  const hasDiscount = effectivePrice < course.price;
   const isEnrolled = enrollmentData?.isEnrolled;
+  const isOwnerTeacher =
+    (user?.role === 'teacher' || user?.role === 'instructor') &&
+    course.instructor?._id === user?._id;
+  const isOtherTeacher =
+    (user?.role === 'teacher' || user?.role === 'instructor') && !isOwnerTeacher;
+  const firstPreviewLesson = curriculum
+    ?.flatMap((sec) => sec.lessons || [])
+    .find((lesson) => lesson.isPreview);
 
-  const handleEnrollOrBuy = async () => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    if (isEnrolled) {
-      navigate(`/learn/${course._id}`);
-      return;
-    }
-
+  const handleEnrollFree = async () => {
     setEnrolling(true);
     try {
       await studentService.enrollFree(course._id);
@@ -80,7 +75,7 @@ export function CourseDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ['student', 'my-learning'] });
       navigate(`/learn/${course._id}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Unable to process enrollment');
+      toast.error(err.response?.data?.message || err.message || 'Unable to process enrollment');
     } finally {
       setEnrolling(false);
     }
@@ -155,20 +150,72 @@ export function CourseDetailsPage() {
                 </span>
               )}
             </div>
-            <div className="mt-4 flex gap-2">
-              {user?.role === 'admin' ? (
-                <Button className="flex-1" size="lg" variant="secondary" disabled>
-                  Admin View Only
-                </Button>
-              ) : (
-                <Button className="flex-1" size="lg" isLoading={enrolling} onClick={handleEnrollOrBuy}>
-                  {isEnrolled ? 'Continue Learning' : effectivePrice === 0 ? 'Enroll for Free' : 'Enroll Now (Free Preview)'}
-                </Button>
-              )}
-              {!isEnrolled && user?.role !== 'admin' && (
-                <Button variant="outline" size="lg" onClick={handleWishlist} aria-label="Add to wishlist">
-                  <Heart className="h-4 w-4" />
-                </Button>
+            <div className="mt-4 flex flex-col gap-2">
+              <div className="flex gap-2">
+                {!isAuthenticated && (
+                  <Button className="flex-1" size="lg" onClick={() => navigate('/login')}>
+                    Log in to enroll
+                  </Button>
+                )}
+
+                {isAuthenticated && user?.role === 'student' && isEnrolled && (
+                  <Button
+                    className="flex-1"
+                    size="lg"
+                    onClick={() => navigate(`/learn/${course._id}`)}
+                  >
+                    Go to course
+                  </Button>
+                )}
+
+                {isAuthenticated && user?.role === 'student' && !isEnrolled && effectivePrice === 0 && (
+                  <Button className="flex-1" size="lg" isLoading={enrolling} onClick={handleEnrollFree}>
+                    Enroll for free
+                  </Button>
+                )}
+
+                {isAuthenticated && user?.role === 'student' && !isEnrolled && effectivePrice > 0 && (
+                  <Button
+                    className="flex-1"
+                    size="lg"
+                    onClick={() => navigate(`/checkout/${course._id}`)}
+                  >
+                    Buy now (test mode)
+                  </Button>
+                )}
+
+                {isAuthenticated && isOwnerTeacher && (
+                  <Button
+                    className="flex-1"
+                    size="lg"
+                    onClick={() => navigate(`/instructor/courses/${course._id}`)}
+                  >
+                    Manage course
+                  </Button>
+                )}
+
+                {isAuthenticated && isOtherTeacher && (
+                  <div className="flex-1 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 text-center text-sm text-[#4B5563]">
+                    Sign in as a student to enroll
+                  </div>
+                )}
+
+                {isAuthenticated && !isEnrolled && user?.role === 'student' && (
+                  <Button variant="outline" size="lg" onClick={handleWishlist} aria-label="Add to wishlist">
+                    <Heart className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+
+              {firstPreviewLesson && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewLesson(firstPreviewLesson)}
+                  className="inline-flex items-center justify-center gap-1.5 text-sm font-medium text-[#2563EB] hover:underline"
+                >
+                  <PlayCircle className="h-4 w-4" />
+                  Watch free preview
+                </button>
               )}
             </div>
             <p className="mt-3 text-center text-xs text-[#6B7280]">

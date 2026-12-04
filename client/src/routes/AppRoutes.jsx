@@ -42,6 +42,7 @@ import { AdminCategoriesPage } from '@/pages/admin/AdminCategoriesPage';
 import { AdminReviewsPage } from '@/pages/admin/AdminReviewsPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage';
+import { CheckoutPage } from '@/pages/student/CheckoutPage';
 import { VideoPlayerPage } from '@/pages/student/VideoPlayerPage';
 import { WishlistPage } from '@/pages/student/WishlistPage';
 import { CertificatesPage } from '@/pages/student/CertificatesPage';
@@ -107,6 +108,9 @@ export function AppRoutes() {
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/teach" element={<ApplyInstructorPage />} />
+          <Route element={<RoleRoute allowedRoles={['student']} />}>
+            <Route path="/checkout/:courseId" element={<CheckoutPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

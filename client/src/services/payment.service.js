@@ -12,6 +12,14 @@ export function loadRazorpayScript() {
 }
 
 export const paymentService = {
+  async startCheckout(courseId) {
+    const { data } = await apiClient.post('/payments/checkout', { courseId });
+    return data.data;
+  },
+  async confirmCheckout(paymentId) {
+    const { data } = await apiClient.post('/payments/checkout/confirm', { paymentId });
+    return data.data;
+  },
   async createOrder(courseId) {
     const { data } = await apiClient.post('/payments/create-order', { courseId });
     return data.data;

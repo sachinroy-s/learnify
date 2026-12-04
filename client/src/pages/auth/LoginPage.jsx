@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,22 +15,42 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-const DEV_ROLES = [
-  { label: 'Student', role: 'student' },
-  { label: 'Teacher', role: 'teacher' },
-  { label: 'Admin', role: 'admin' },
-];
+const devRoles = import.meta.env.DEV
+  ? [
+      {
+        label: 'Student',
+        role: 'student',
+        name: import.meta.env.VITE_DEV_STUDENT_NAME || '',
+        email: import.meta.env.VITE_DEV_STUDENT_EMAIL || '',
+        password: import.meta.env.VITE_DEV_STUDENT_PASSWORD || '',
+      },
+      {
+        label: 'Teacher',
+        role: 'teacher',
+        name: import.meta.env.VITE_DEV_TEACHER_NAME || '',
+        email: import.meta.env.VITE_DEV_TEACHER_EMAIL || '',
+        password: import.meta.env.VITE_DEV_TEACHER_PASSWORD || '',
+      },
+      {
+        label: 'Admin',
+        role: 'admin',
+        name: import.meta.env.VITE_DEV_ADMIN_NAME || '',
+        email: import.meta.env.VITE_DEV_ADMIN_EMAIL || '',
+        password: import.meta.env.VITE_DEV_ADMIN_PASSWORD || '',
+      },
+    ]
+  : [];
 
 export function LoginPage() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname;
-  const [devLoadingRole, setDevLoadingRole] = useState(null);
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(loginSchema) });
 
@@ -47,19 +66,9 @@ export function LoginPage() {
     }
   };
 
-  const handleQuickLogin = async (role) => {
-    setDevLoadingRole(role);
-    try {
-      const res = await authService.devLogin(role);
-      const loggedInUser = res.data.user;
-      setUser(loggedInUser);
-      toast.success(`Signed in as ${loggedInUser.name}`);
-      navigate(from || getDashboardPath(loggedInUser.role), { replace: true });
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Dev sign-in failed');
-    } finally {
-      setDevLoadingRole(null);
-    }
+  const handleQuickFill = (item) => {
+    setValue('email', item.email, { shouldValidate: true });
+    setValue('password', item.password, { shouldValidate: true });
   };
 
   return (
@@ -73,7 +82,13 @@ export function LoginPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#111827]">Email</label>
-              <Input type="email" placeholder="you@example.com" error={errors.email} {...register('email')} />
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                autoComplete={import.meta.env.DEV ? 'off' : 'username'}
+                error={errors.email}
+                {...register('email')}
+              />
               {errors.email && <p className="mt-1 text-xs text-[#DC2626]">{errors.email.message}</p>}
             </div>
 
@@ -84,7 +99,13 @@ export function LoginPage() {
                   Forgot password?
                 </Link>
               </div>
-              <Input type="password" placeholder="••••••••" error={errors.password} {...register('password')} />
+              <Input
+                type="password"
+                placeholder="••••••••"
+                autoComplete={import.meta.env.DEV ? 'new-password' : 'current-password'}
+                error={errors.password}
+                {...register('password')}
+              />
               {errors.password && <p className="mt-1 text-xs text-[#DC2626]">{errors.password.message}</p>}
             </div>
 
@@ -96,22 +117,25 @@ export function LoginPage() {
           {import.meta.env.DEV && (
             <div className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
-                Dev Quick Sign-In
+                Dev Quick Fill
               </p>
               <div className="grid grid-cols-3 gap-2">
-                {DEV_ROLES.map((item) => (
-                  <Button
-                    key={item.role}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="text-xs"
-                    disabled={isSubmitting || Boolean(devLoadingRole)}
-                    isLoading={devLoadingRole === item.role}
-                    onClick={() => handleQuickLogin(item.role)}
-                  >
-                    {item.label}
-                  </Button>
+                {devRoles.map((item) => (
+                  <div key={item.role} className="flex flex-col items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-xs"
+                      disabled={isSubmitting || !item.email || !item.password}
+                      onClick={() => handleQuickFill(item)}
+                    >
+                      {item.label}
+                    </Button>
+                    <span className="text-center text-[11px] leading-tight text-[#6B7280]">
+                      {item.name}
+                    </span>
+                  </div>
                 ))}
               </div>
             </div>

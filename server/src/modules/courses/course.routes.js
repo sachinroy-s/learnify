@@ -52,6 +52,7 @@ const router = Router();
 // Public routes
 router.get('/', courseController.getCourses);
 router.get('/featured', courseController.getFeatured);
+router.get('/id/:courseId', courseController.getCourseById);
 
 // Teacher routes (admin does not create courses)
 router.get(

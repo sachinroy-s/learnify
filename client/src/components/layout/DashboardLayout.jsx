@@ -21,7 +21,12 @@ export function DashboardLayout({ title, navItems = [] }) {
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[#E5E7EB] bg-white lg:flex">
         <div className="flex h-16 items-center border-b border-[#E5E7EB] px-5">
-          <Logo size="sm" />
+          <Logo to="/" size="sm" />
+        </div>
+        <div className="border-b border-[#E5E7EB] px-4 py-3">
+          <Link to="/" className="block text-xs font-medium text-[#4B5563] hover:text-[#111827]">
+            ← Back to Marketplace
+          </Link>
         </div>
         <nav className="flex-1 space-y-1 p-4">
           {navItems.map((item) => {
@@ -58,10 +63,19 @@ export function DashboardLayout({ title, navItems = [] }) {
           <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <aside className="relative z-10 flex w-64 flex-col bg-white">
             <div className="flex h-16 items-center justify-between border-b border-[#E5E7EB] px-5">
-              <Logo size="sm" />
+              <Logo to="/" size="sm" />
               <button type="button" onClick={() => setSidebarOpen(false)}>
                 <X className="h-5 w-5 text-[#4B5563]" />
               </button>
+            </div>
+            <div className="border-b border-[#E5E7EB] px-4 py-3">
+              <Link
+                to="/"
+                onClick={() => setSidebarOpen(false)}
+                className="block text-xs font-medium text-[#4B5563] hover:text-[#111827]"
+              >
+                ← Back to Marketplace
+              </Link>
             </div>
             <nav className="flex-1 space-y-1 p-4">
               {navItems.map((item) => {
@@ -106,6 +120,11 @@ export function DashboardLayout({ title, navItems = [] }) {
           </div>
 
           <div className="flex items-center gap-3">
+            <Link to="/explore">
+              <Button variant="outline" size="sm">
+                Browse courses
+              </Button>
+            </Link>
             {user && (
               <>
                 <Badge variant="primary" className="capitalize">

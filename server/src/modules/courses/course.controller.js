@@ -28,6 +28,14 @@ export const getCourseBySlug = asyncHandler(async (req, res) => {
   });
 });
 
+export const getCourseById = asyncHandler(async (req, res) => {
+  const course = await courseService.getPublishedCourseById(req.params.courseId);
+  return sendResponse(res, {
+    message: 'Course fetched',
+    data: { course },
+  });
+});
+
 export const getCourseReviews = asyncHandler(async (req, res) => {
   const { reviews, meta } = await reviewService.listCourseReviews(req.params.courseId, req.query);
   return sendResponse(res, {

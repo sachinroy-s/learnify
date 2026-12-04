@@ -4,11 +4,8 @@ import { Badge } from '@/components/ui/Badge';
 import { formatDuration, formatINR } from '@/utils/formatters';
 
 export function CourseCard({ course }) {
-  const hasDiscount =
-    course.discountPrice !== null &&
-    course.discountPrice !== undefined &&
-    course.discountPrice < course.price;
-  const effectivePrice = hasDiscount ? course.discountPrice : course.price;
+  const effectivePrice = course.effectivePrice ?? course.price;
+  const hasDiscount = effectivePrice < course.price;
 
   return (
     <Link

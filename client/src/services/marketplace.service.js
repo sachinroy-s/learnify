@@ -21,6 +21,10 @@ export const marketplaceService = {
     const { data } = await apiClient.get(`/courses/${slug}`);
     return data.data;
   },
+  async getCourseById(courseId) {
+    const { data } = await apiClient.get(`/courses/id/${courseId}`);
+    return data.data.course;
+  },
   async getInstructorProfile(id) {
     const { data } = await apiClient.get(`/users/instructors/${id}`);
     return data.data;

@@ -3,6 +3,7 @@ import { env } from '../../config/env.js';
 import { getRazorpay, isRazorpayConfigured } from '../../config/razorpay.js';
 import { AppError } from '../../middleware/error.middleware.js';
 import { Course } from '../courses/course.model.js';
+import { getEffectivePrice } from '../../utils/pricing.js';
 import { activateEnrollment } from '../enrollments/enrollment.service.js';
 import { Enrollment } from '../enrollments/enrollment.model.js';
 import { Payment } from './payment.model.js';
@@ -33,10 +34,7 @@ async function validatePaidPurchase(studentId, courseId, userRole) {
     throw new AppError('You are already enrolled in this course', 409, 'ALREADY_ENROLLED');
   }
 
-  const finalPrice =
-    course.discountPrice !== null && course.discountPrice !== undefined && course.discountPrice < course.price
-      ? course.discountPrice
-      : course.price;
+  const finalPrice = getEffectivePrice(course);
 
   if (finalPrice <= 0) {
     throw new AppError('This course is free; use free enrollment', 400, 'COURSE_IS_FREE');

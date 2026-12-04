@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { env } from '../../config/env.js';
 import { verifyJWT } from '../../middleware/auth.middleware.js';
 import { authLimiter } from '../../middleware/rateLimit.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
@@ -67,7 +68,9 @@ const router = Router();
  */
 router.post('/register', authLimiter, validate(registerSchema), authController.register);
 router.post('/login', authLimiter, validate(loginSchema), authController.login);
-router.post('/dev-login', validate(devLoginSchema), authController.devLogin);
+if (env.NODE_ENV !== 'production') {
+  router.post('/dev-login', validate(devLoginSchema), authController.devLogin);
+}
 router.post('/refresh', authController.refresh);
 router.post('/logout', verifyJWT, authController.logout);
 router.get('/me', verifyJWT, authController.getMe);
