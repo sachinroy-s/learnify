@@ -3,9 +3,8 @@ import { env } from '../../config/env.js';
 import { getRazorpay, isRazorpayConfigured } from '../../config/razorpay.js';
 import { AppError } from '../../middleware/error.middleware.js';
 import { Course } from '../courses/course.model.js';
+import { activateEnrollment } from '../enrollments/enrollment.service.js';
 import { Enrollment } from '../enrollments/enrollment.model.js';
-import { Notification } from '../notifications/notification.model.js';
-import { Progress } from '../progress/progress.model.js';
 import { Payment } from './payment.model.js';
 
 const PLATFORM_COMMISSION_RATE = 0.3;
@@ -15,10 +14,18 @@ export function verifyRazorpaySignature(orderId, paymentId, signature, secret = 
   return expected === signature;
 }
 
-export async function createPaymentOrder(studentId, courseId) {
+async function validatePaidPurchase(studentId, courseId, userRole) {
+  if (userRole === 'admin') {
+    throw new AppError('Administrators cannot purchase courses', 403, 'FORBIDDEN');
+  }
+
   const course = await Course.findById(courseId).lean();
   if (!course || course.status !== 'published') {
     throw new AppError('Course not found or unavailable', 404, 'COURSE_NOT_FOUND');
+  }
+
+  if (course.instructor && course.instructor.toString() === studentId.toString()) {
+    throw new AppError('Teachers cannot purchase their own course', 403, 'SELF_PURCHASE_FORBIDDEN');
   }
 
   const existingEnrollment = await Enrollment.findOne({ student: studentId, course: courseId }).lean();
@@ -33,6 +40,16 @@ export async function createPaymentOrder(studentId, courseId) {
 
   if (finalPrice <= 0) {
     throw new AppError('This course is free; use free enrollment', 400, 'COURSE_IS_FREE');
+  }
+
+  return { course, finalPrice };
+}
+
+export async function createPaymentOrder(studentId, courseId, userRole = 'student') {
+  const { course, finalPrice } = await validatePaidPurchase(studentId, courseId, userRole);
+
+  if (env.PAYMENT_PROVIDER === 'mock') {
+    return createMockCheckoutOrder(studentId, course, finalPrice);
   }
 
   if (!isRazorpayConfigured()) {
@@ -57,6 +74,7 @@ export async function createPaymentOrder(studentId, courseId) {
   });
 
   return {
+    provider: 'razorpay',
     orderId: order.id,
     amount: order.amount,
     currency: order.currency,
@@ -66,9 +84,38 @@ export async function createPaymentOrder(studentId, courseId) {
   };
 }
 
+async function createMockCheckoutOrder(studentId, course, finalPrice) {
+  const mockOrderId = `mock_order_${crypto.randomBytes(8).toString('hex')}`;
+  const payment = await Payment.create({
+    student: studentId,
+    course: course._id,
+    amount: finalPrice,
+    currency: 'INR',
+    provider: 'mock',
+    providerOrderId: mockOrderId,
+    paymentStatus: 'created',
+  });
+
+  return {
+    provider: 'mock',
+    paymentId: payment._id,
+    orderId: mockOrderId,
+    amount: finalPrice,
+    currency: 'INR',
+    courseTitle: course.title,
+  };
+}
+
+export async function startCheckout(studentId, courseId, userRole = 'student') {
+  const { course, finalPrice } = await validatePaidPurchase(studentId, courseId, userRole);
+  if (env.PAYMENT_PROVIDER === 'razorpay') {
+    return createPaymentOrder(studentId, courseId, userRole);
+  }
+  return createMockCheckoutOrder(studentId, course, finalPrice);
+}
+
 /**
- * Idempotently fulfill a paid order and grant course enrollment.
- * Safe to invoke from both client /verify and Razorpay /webhook.
+ * Idempotently fulfill a paid order and grant course enrollment via enrollment.service.
  */
 export async function fulfillPayment({ orderId, paymentId, signature = '' }) {
   const payment = await Payment.findOne({ providerOrderId: orderId });
@@ -94,37 +141,31 @@ export async function fulfillPayment({ orderId, paymentId, signature = '' }) {
   payment.instructorEarnings = instructorEarnings;
   await payment.save();
 
-  let enrollment = await Enrollment.findOne({ student: payment.student, course: payment.course });
-  let isNewEnrollment = false;
-
-  if (!enrollment) {
-    enrollment = await Enrollment.create({
-      student: payment.student,
-      course: payment.course,
-      payment: payment._id,
-      enrollmentStatus: 'active',
-    });
-    isNewEnrollment = true;
-  }
-
-  await Progress.updateOne(
-    { student: payment.student, course: payment.course },
-    { $setOnInsert: { student: payment.student, course: payment.course } },
-    { upsert: true }
-  );
-
-  if (isNewEnrollment) {
-    await Course.findByIdAndUpdate(payment.course, { $inc: { totalEnrollments: 1 } });
-    await Notification.create({
-      recipient: payment.student,
-      type: 'enrollment',
-      title: 'Enrollment Confirmed',
-      message: 'Your payment succeeded and you now have full access to the course.',
-      link: `/learn/${payment.course}`,
-    });
-  }
+  const { enrollment } = await activateEnrollment({
+    studentId: payment.student,
+    courseId: payment.course,
+    paymentId: payment._id,
+  });
 
   return { payment, enrollment, alreadyFulfilled: false };
+}
+
+export async function confirmMockCheckout(studentId, paymentId) {
+  const payment = await Payment.findById(paymentId);
+  if (!payment) {
+    throw new AppError('Payment record not found', 404, 'PAYMENT_NOT_FOUND');
+  }
+  if (payment.student.toString() !== studentId.toString()) {
+    throw new AppError('You do not own this payment', 403, 'FORBIDDEN');
+  }
+  if (payment.provider !== 'mock') {
+    throw new AppError('Only mock payments can be confirmed via this endpoint', 400, 'INVALID_PROVIDER');
+  }
+
+  return fulfillPayment({
+    orderId: payment.providerOrderId,
+    paymentId: payment.providerPaymentId || `mock_pay_${crypto.randomBytes(6).toString('hex')}`,
+  });
 }
 
 export async function verifyAndFulfillPayment(studentId, { razorpay_order_id, razorpay_payment_id, razorpay_signature }) {

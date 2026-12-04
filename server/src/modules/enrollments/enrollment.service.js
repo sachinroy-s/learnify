@@ -4,10 +4,59 @@ import { Notification } from '../notifications/notification.model.js';
 import { Progress } from '../progress/progress.model.js';
 import { Enrollment } from './enrollment.model.js';
 
+export async function activateEnrollment({ studentId, courseId, paymentId = null, courseTitle = '' }) {
+  let enrollment = await Enrollment.findOne({ student: studentId, course: courseId });
+  let isNew = false;
+
+  if (!enrollment) {
+    enrollment = await Enrollment.create({
+      student: studentId,
+      course: courseId,
+      payment: paymentId,
+      enrollmentStatus: 'active',
+    });
+    isNew = true;
+  }
+
+  await Progress.updateOne(
+    { student: studentId, course: courseId },
+    { $setOnInsert: { student: studentId, course: courseId } },
+    { upsert: true }
+  );
+
+  if (isNew) {
+    await Promise.all([
+      Course.findByIdAndUpdate(courseId, { $inc: { totalEnrollments: 1 } }),
+      Notification.create({
+        recipient: studentId,
+        type: 'enrollment',
+        title: courseTitle ? `Enrolled in ${courseTitle}` : 'Enrollment Confirmed',
+        message: 'You can start learning right away.',
+        link: `/learn/${courseId}`,
+      }),
+    ]);
+  }
+
+  return { enrollment, isNew };
+}
+
 export async function enrollFreeCourse(studentId, courseId) {
   const course = await Course.findById(courseId).lean();
   if (!course || course.status !== 'published') {
     throw new AppError('Course not found or unavailable', 404, 'COURSE_NOT_FOUND');
+  }
+
+  if (course.instructor && course.instructor.toString() === studentId.toString()) {
+    throw new AppError('Teachers cannot enroll in their own course', 403, 'SELF_ENROLLMENT_FORBIDDEN');
+  }
+
+  const effectivePrice =
+    course.discountPrice !== null && course.discountPrice !== undefined && course.discountPrice < course.price
+      ? course.discountPrice
+      : course.price;
+
+  if (effectivePrice > 0) {
+    throw new AppError('Paid courses require checkout before enrollment', 400, 'PAYMENT_REQUIRED');
   }
 
   const existing = await Enrollment.findOne({ student: studentId, course: courseId }).lean();
@@ -15,27 +64,11 @@ export async function enrollFreeCourse(studentId, courseId) {
     throw new AppError('You are already enrolled in this course', 409, 'ALREADY_ENROLLED');
   }
 
-  const enrollment = await Enrollment.create({
-    student: studentId,
-    course: courseId,
-    enrollmentStatus: 'active',
+  const { enrollment } = await activateEnrollment({
+    studentId,
+    courseId,
+    courseTitle: course.title,
   });
-
-  await Promise.all([
-    Progress.updateOne(
-      { student: studentId, course: courseId },
-      { $setOnInsert: { student: studentId, course: courseId } },
-      { upsert: true }
-    ),
-    Course.findByIdAndUpdate(courseId, { $inc: { totalEnrollments: 1 } }),
-    Notification.create({
-      recipient: studentId,
-      type: 'enrollment',
-      title: `Enrolled in ${course.title}`,
-      message: 'You can start learning right away.',
-      link: `/learn/${courseId}`,
-    }),
-  ]);
 
   return enrollment;
 }

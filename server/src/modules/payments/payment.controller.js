@@ -7,6 +7,10 @@ export const createOrderSchema = {
   body: z.object({ courseId: z.string().min(1) }),
 };
 
+export const confirmMockSchema = {
+  body: z.object({ paymentId: z.string().min(1) }),
+};
+
 export const verifyPaymentSchema = {
   body: z.object({
     razorpay_order_id: z.string().min(1),
@@ -15,9 +19,19 @@ export const verifyPaymentSchema = {
   }),
 };
 
+export const checkout = asyncHandler(async (req, res) => {
+  const data = await paymentService.startCheckout(req.user._id, req.body.courseId, req.user.role);
+  return sendResponse(res, { statusCode: 201, message: 'Checkout session created', data });
+});
+
+export const confirmCheckout = asyncHandler(async (req, res) => {
+  const data = await paymentService.confirmMockCheckout(req.user._id, req.body.paymentId);
+  return sendResponse(res, { message: 'Payment confirmed and enrollment activated', data });
+});
+
 export const createOrder = asyncHandler(async (req, res) => {
-  const data = await paymentService.createPaymentOrder(req.user._id, req.body.courseId);
-  return sendResponse(res, { statusCode: 201, message: 'Razorpay order created', data });
+  const data = await paymentService.createPaymentOrder(req.user._id, req.body.courseId, req.user.role);
+  return sendResponse(res, { statusCode: 201, message: 'Payment order created', data });
 });
 
 export const verifyPayment = asyncHandler(async (req, res) => {
