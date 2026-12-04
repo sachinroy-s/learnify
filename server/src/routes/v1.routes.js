@@ -21,6 +21,7 @@ import paymentRoutes from '../modules/payments/payment.routes.js';
 import wishlistRoutes from '../modules/wishlist/wishlist.routes.js';
 import notificationRoutes from '../modules/notifications/notification.routes.js';
 import certificateRoutes from '../modules/certificates/certificate.routes.js';
+import statsRoutes from './stats.routes.js';
 
 const router = Router();
 
@@ -85,5 +86,6 @@ router.use('/payments', paymentRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/certificates', certificateRoutes);
+router.use('/stats', statsRoutes);
 
 export default router;

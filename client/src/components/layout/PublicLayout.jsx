@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, Search, User as UserIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -6,16 +6,24 @@ import { Logo } from '@/components/common/Logo';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/features/auth/AuthContext';
-import { getDashboardPath } from '@/routes/ProtectedRoute';
 
 export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navSearch, setNavSearch] = useState('');
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isHome = location.pathname === '/';
 
   const handleLogout = async () => {
     await logout();
     navigate('/');
+  };
+
+  const handleNavSearch = (e) => {
+    e.preventDefault();
+    const q = navSearch.trim();
+    navigate(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore');
   };
 
   return (
@@ -97,27 +105,24 @@ export function PublicLayout() {
             </nav>
           </div>
 
-          <div className="hidden flex-1 max-w-md items-center md:flex">
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
-              <input
-                type="search"
-                placeholder="Search courses, topics, or instructors..."
-                className="h-9 w-full rounded-md border border-[#E5E7EB] bg-[#FAFAFB] pl-9 pr-3 text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#2563EB] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
+          {!isHome && (
+            <form onSubmit={handleNavSearch} className="hidden flex-1 max-w-md items-center md:flex">
+              <div className="relative w-full">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+                <input
+                  type="search"
+                  value={navSearch}
+                  onChange={(e) => setNavSearch(e.target.value)}
+                  placeholder="Search courses, topics, or instructors..."
+                  className="h-9 w-full rounded-md border border-[#E5E7EB] bg-[#FAFAFB] pl-9 pr-3 text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </form>
+          )}
 
           <div className="hidden items-center gap-3 md:flex">
             {isAuthenticated ? (
               <>
-                {user.role !== 'student' && (
-                  <Link to={getDashboardPath(user.role)}>
-                    <Button variant="ghost" size="sm">
-                      Dashboard
-                    </Button>
-                  </Link>
-                )}
                 <Badge variant="primary" className="capitalize">
                   {user.role}
                 </Badge>

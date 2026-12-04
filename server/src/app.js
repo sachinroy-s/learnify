@@ -11,6 +11,7 @@ import { swaggerSpec } from './config/swagger.js';
 import { apiLimiter } from './middleware/rateLimit.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import v1Routes from './routes/v1.routes.js';
+import statsRoutes from './routes/stats.routes.js';
 
 const app = express();
 
@@ -42,6 +43,7 @@ app.use(cookieParser());
 app.use(mongoSanitize());
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use('/api/stats', apiLimiter, statsRoutes);
 app.use('/api/v1', apiLimiter, v1Routes);
 
 app.use(notFoundHandler);

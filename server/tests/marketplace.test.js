@@ -38,6 +38,7 @@ const mockLessons = [
 
 vi.mock('../src/modules/categories/category.model.js', () => ({
   Category: {
+    countDocuments: vi.fn(async () => 3),
     find: vi.fn(() => ({
       sort: vi.fn(() => ({
         lean: vi.fn(async () => [{ _id: 'cat_1', name: 'Web Development', slug: 'web-development' }]),
@@ -92,6 +93,13 @@ vi.mock('../src/modules/reviews/review.model.js', () => ({
   },
 }));
 
+vi.mock('../src/modules/users/user.model.js', () => ({
+  User: {
+    countDocuments: vi.fn(async () => 12),
+    findById: vi.fn(() => ({ select: vi.fn(async () => null) })),
+  },
+}));
+
 import app from '../src/app.js';
 
 describe('Public Marketplace Endpoints', () => {
@@ -129,5 +137,15 @@ describe('Public Marketplace Endpoints', () => {
     });
     expect(okRes.status).toBe(200);
     expect(okRes.body.success).toBe(true);
+  });
+
+  it('GET /api/stats/public returns public platform counts', async () => {
+    const res = await request(app).get('/api/stats/public');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({
+      totalPublishedCourses: 1,
+      totalCategories: 3,
+      totalLearners: 12,
+    });
   });
 });

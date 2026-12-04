@@ -1,6 +1,10 @@
 import { apiClient } from './apiClient';
 
 export const marketplaceService = {
+  async getPublicStats() {
+    const { data } = await apiClient.get('/stats/public');
+    return data.data;
+  },
   async getCategories() {
     const { data } = await apiClient.get('/categories');
     return data.data.categories;
