@@ -75,7 +75,27 @@ vi.mock('../src/modules/enrollments/enrollment.model.js', () => ({
 }));
 
 vi.mock('../src/modules/payments/payment.model.js', () => ({
-  Payment: { aggregate: vi.fn(async () => []) },
+  Payment: {
+    aggregate: vi.fn(async () => [{ _id: null, totalRevenue: 2498, platformFees: 749.4 }]),
+    find: vi.fn(() => ({
+      populate: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn(() => ({
+        lean: vi.fn(async () => [
+          {
+            _id: 'pay_1',
+            student: { name: 'Aarav Sharma', email: 'student@learnify.dev' },
+            course: { title: 'MERN Stack', slug: 'demo-mern-stack' },
+            amount: 999,
+            provider: 'mock',
+            paymentStatus: 'paid',
+            createdAt: new Date('2026-12-04T06:00:00Z'),
+          },
+        ]),
+      })),
+    })),
+  },
 }));
 
 import app from '../src/app.js';
@@ -111,6 +131,16 @@ describe('Admin Governance & RBAC', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('REASON_REQUIRED');
+  });
+
+  it('returns admin stats totals and recentPayments for admin', async () => {
+    const res = await request(app).get('/api/v1/admin/stats').set('Cookie', cookieFor(mockUsers[0]));
+    expect(res.status).toBe(200);
+    expect(res.body.data.stats.totalRevenue).toBe(2498);
+    expect(res.body.data.stats.publishedCourses).toBe(1);
+    expect(res.body.data.stats.pendingCourses).toBe(1);
+    expect(res.body.data.recentPayments).toHaveLength(1);
+    expect(res.body.data.recentPayments[0].amount).toBe(999);
   });
 
   it('allows admin to change another user role and blocks changing own role', async () => {

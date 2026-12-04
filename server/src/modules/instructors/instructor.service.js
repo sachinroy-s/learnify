@@ -46,21 +46,28 @@ export async function getInstructorDashboardStats(instructorId) {
     courseIds.length > 0
       ? await Payment.aggregate([
           { $match: { course: { $in: courseIds }, paymentStatus: 'paid' } },
-          { $group: { _id: null, total: { $sum: '$instructorEarnings' } } },
+          { $group: { _id: '$course', earnings: { $sum: '$instructorEarnings' } } },
         ])
       : [];
+
+  const earningsByCourse = new Map(earningsAgg.map((row) => [row._id.toString(), row.earnings || 0]));
+  const coursesWithEarnings = courses.map((c) => ({
+    ...c,
+    earnings: earningsByCourse.get(c._id.toString()) || 0,
+  }));
 
   const totalCourses = courses.length;
   const publishedCourses = courses.filter((c) => c.status === 'published').length;
   const totalStudents = courses.reduce((sum, c) => sum + (c.totalEnrollments || 0), 0);
+  const totalEarnings = earningsAgg.reduce((sum, row) => sum + (row.earnings || 0), 0);
 
   return {
     stats: {
       totalCourses,
       publishedCourses,
       totalStudents,
-      totalEarnings: earningsAgg[0]?.total || 0,
+      totalEarnings,
     },
-    recentCourses: courses,
+    recentCourses: coursesWithEarnings,
   };
 }

@@ -35,6 +35,7 @@ export async function getAdminStats() {
     totalEnrollments,
     revenueAgg,
     recentUsers,
+    recentPayments,
   ] = await Promise.all([
     User.countDocuments(),
     User.countDocuments({ role: 'student' }),
@@ -49,6 +50,13 @@ export async function getAdminStats() {
       { $group: { _id: null, totalRevenue: { $sum: '$amount' }, platformFees: { $sum: '$platformFee' } } },
     ]),
     User.find().select('name email role accountStatus isActive createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+    Payment.find({ paymentStatus: 'paid' })
+      .populate('student', 'name email')
+      .populate('course', 'title slug')
+      .select('student course amount provider paymentStatus createdAt')
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean(),
   ]);
 
   const revenue = revenueAgg[0] || { totalRevenue: 0, platformFees: 0 };
@@ -68,6 +76,7 @@ export async function getAdminStats() {
       platformFees: revenue.platformFees,
     },
     recentUsers,
+    recentPayments,
   };
 }
 

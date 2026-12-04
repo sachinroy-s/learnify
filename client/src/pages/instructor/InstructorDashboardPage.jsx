@@ -84,7 +84,9 @@ export function InstructorDashboardPage() {
 
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-sm text-[#4B5563]">
-            <span>Total Earnings</span>
+            <span>
+              Total Earnings <span className="text-xs text-[#6B7280]">(Test data)</span>
+            </span>
             <IndianRupee className="h-4 w-4 text-[#16A34A]" />
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-[#111827]">
@@ -110,6 +112,7 @@ export function InstructorDashboardPage() {
                   <th className="px-4 py-3">Course</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Students Enrolled</th>
+                  <th className="px-4 py-3">Earnings (Test)</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
@@ -128,6 +131,7 @@ export function InstructorDashboardPage() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3 font-mono">{c.totalEnrollments || 0}</td>
+                    <td className="px-4 py-3 font-mono">{formatINR(c.earnings || 0)}</td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         to={`/instructor/courses/${c._id}`}
@@ -143,8 +147,8 @@ export function InstructorDashboardPage() {
           </div>
         ) : (
           <EmptyState
-            title="You haven't created any courses yet"
-            description="Start building your first course with sections, video lessons, and resources."
+            title="No data yet"
+            description="You haven't created any courses yet. Start building your first course with sections, video lessons, and resources."
           />
         )}
       </div>

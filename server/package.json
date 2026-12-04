@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "seed": "node src/scripts/seed.js",
     "seed:courses": "node src/scripts/seedCourses.js",
+    "seed:demo-activity": "node src/scripts/seedDemoActivity.js",
     "list:courses": "node src/scripts/listCourses.js",
     "test": "vitest run"
   },

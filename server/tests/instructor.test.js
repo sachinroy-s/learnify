@@ -16,7 +16,18 @@ const mockCourses = [
     slug: 'course-owned-by-a',
     instructor: 'inst_a',
     status: 'draft',
-    totalEnrollments: 0,
+    totalEnrollments: 2,
+    save: vi.fn(async function () {
+      return this;
+    }),
+  },
+  {
+    _id: 'course_b',
+    title: 'Course Owned By B',
+    slug: 'course-owned-by-b',
+    instructor: 'inst_b',
+    status: 'published',
+    totalEnrollments: 10,
     save: vi.fn(async function () {
       return this;
     }),
@@ -36,12 +47,23 @@ vi.mock('../src/modules/users/user.model.js', () => ({
 vi.mock('../src/modules/courses/course.model.js', () => ({
   Course: {
     findById: vi.fn(async (id) => mockCourses.find((c) => c._id === id) || null),
-    find: vi.fn(() => ({
-      populate: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      sort: vi.fn().mockReturnThis(),
-      lean: vi.fn(async () => mockCourses),
-    })),
+    find: vi.fn((filter = {}) => {
+      const filtered = filter.instructor
+        ? mockCourses.filter((c) => c.instructor === filter.instructor)
+        : mockCourses;
+      return {
+        populate: vi.fn().mockReturnThis(),
+        select: vi.fn().mockReturnThis(),
+        sort: vi.fn().mockReturnThis(),
+        lean: vi.fn(async () => filtered),
+      };
+    }),
+  },
+}));
+
+vi.mock('../src/modules/payments/payment.model.js', () => ({
+  Payment: {
+    aggregate: vi.fn(async () => [{ _id: 'course_a', earnings: 1398.6 }]),
   },
 }));
 
@@ -68,6 +90,7 @@ vi.mock('../src/modules/instructors/instructorApplication.model.js', () => ({
   },
 }));
 
+const { Payment } = await import('../src/modules/payments/payment.model.js');
 import app from '../src/app.js';
 
 function cookieFor(user) {
@@ -130,5 +153,24 @@ describe('Instructor Onboarding & Course Ownership', () => {
       .set('Cookie', cookieFor(mockUsers[0]));
     expect(delRes.status).toBe(400);
     expect(delRes.body.code).toBe('COURSE_LOCKED');
+  });
+
+  it('scopes teacher dashboard stats and earnings strictly to own courses', async () => {
+    const res = await request(app)
+      .get('/api/v1/instructors/dashboard')
+      .set('Cookie', cookieFor(mockUsers[0]));
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.stats.totalCourses).toBe(1);
+    expect(res.body.data.stats.totalStudents).toBe(2);
+    expect(res.body.data.stats.totalEarnings).toBe(1398.6);
+    expect(res.body.data.recentCourses).toHaveLength(1);
+    expect(res.body.data.recentCourses[0]._id).toBe('course_a');
+    expect(res.body.data.recentCourses[0].earnings).toBe(1398.6);
+    expect(Payment.aggregate).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { $match: { course: { $in: ['course_a'] }, paymentStatus: 'paid' } },
+      ])
+    );
   });
 });
