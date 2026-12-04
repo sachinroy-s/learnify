@@ -115,6 +115,34 @@ const courseSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    isDemo: {
+      type: Boolean,
+      default: false,
+    },
+    isExternal: {
+      type: Boolean,
+      default: false,
+    },
+    sourceChannelName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    sourceChannelUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    sourceUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    sourcePlaylistId: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
   },
   { timestamps: true }
 );
@@ -122,5 +150,6 @@ const courseSchema = new mongoose.Schema(
 courseSchema.index({ status: 1, category: 1, averageRating: -1 });
 courseSchema.index({ instructor: 1, status: 1 });
 courseSchema.index({ title: 'text', subtitle: 'text', description: 'text' });
+courseSchema.index({ sourcePlaylistId: 1 }, { unique: true, sparse: true });
 
 export const Course = mongoose.model('Course', courseSchema);

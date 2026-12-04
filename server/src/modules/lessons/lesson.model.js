@@ -49,6 +49,26 @@ const lessonSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    videoProvider: {
+      type: String,
+      enum: ['youtube', 'upload'],
+      default: 'upload',
+    },
+    youtubeVideoId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    startSeconds: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    endSeconds: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
     duration: {
       type: Number,
       default: 0,

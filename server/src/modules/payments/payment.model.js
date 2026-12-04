@@ -31,7 +31,7 @@ const paymentSchema = new mongoose.Schema(
     },
     provider: {
       type: String,
-      enum: ['razorpay', 'free'],
+      enum: ['razorpay', 'mock', 'free'],
       default: 'razorpay',
     },
     providerOrderId: {

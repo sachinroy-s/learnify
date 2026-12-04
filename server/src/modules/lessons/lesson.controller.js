@@ -10,6 +10,10 @@ export const lessonBodySchema = {
     notes: z.string().trim().max(5000).optional().default(''),
     videoUrl: z.string().trim().optional().default(''),
     videoPublicId: z.string().trim().optional().default(''),
+    videoProvider: z.enum(['youtube', 'upload']).optional().default('upload'),
+    youtubeVideoId: z.string().trim().optional().default(''),
+    startSeconds: z.coerce.number().min(0).optional().default(0),
+    endSeconds: z.coerce.number().min(0).nullable().optional(),
     duration: z.coerce.number().min(0).optional().default(0),
     isPreview: z.boolean().optional().default(false),
     resources: z
