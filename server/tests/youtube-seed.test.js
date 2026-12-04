@@ -1,0 +1,243 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { extractIds, parseChapters } from '../src/services/youtubeService.js';
+
+const store = {
+  categories: [],
+  courses: [],
+  sections: [],
+  lessons: [],
+  users: [],
+};
+
+let seq = 1;
+const nextId = (prefix) => `${prefix}_${seq++}`;
+
+const wrapQuery = (value) => ({
+  select: () => wrapQuery(value),
+  populate: () => wrapQuery(value),
+  sort: () => wrapQuery(value),
+  lean: async () => value,
+});
+
+vi.mock('../src/modules/categories/category.model.js', () => ({
+  Category: {
+    findOneAndUpdate: vi.fn((filter, update) => {
+      let doc = store.categories.find((c) => c.slug === filter.slug);
+      if (!doc) {
+        doc = { _id: nextId('cat'), ...(update.$setOnInsert || filter) };
+        store.categories.push(doc);
+      }
+      return wrapQuery(doc);
+    }),
+  },
+}));
+
+vi.mock('../src/modules/users/user.model.js', () => ({
+  User: {
+    findOne: vi.fn(async (filter) => store.users.find((u) => u.email === filter.email) || null),
+    create: vi.fn(async (data) => {
+      const doc = { _id: nextId('user'), ...data };
+      store.users.push(doc);
+      return doc;
+    }),
+  },
+}));
+
+vi.mock('../src/modules/courses/course.model.js', () => ({
+  Course: {
+    findOne: vi.fn((filter) => {
+      const doc =
+        store.courses.find(
+          (c) =>
+            (filter.slug ? c.slug === filter.slug : true) &&
+            (filter.status ? c.status === filter.status : true) &&
+            (filter.sourcePlaylistId ? c.sourcePlaylistId === filter.sourcePlaylistId : true)
+        ) || null;
+      return wrapQuery(doc);
+    }),
+    findById: vi.fn((id) => wrapQuery(store.courses.find((c) => c._id === id) || null)),
+    create: vi.fn(async (data) => {
+      const doc = { _id: nextId('course'), totalLessons: 0, totalDuration: 0, ...data };
+      store.courses.push(doc);
+      return doc;
+    }),
+    findByIdAndUpdate: vi.fn(async (id, update) => {
+      const doc = store.courses.find((c) => c._id === id);
+      if (doc) Object.assign(doc, update);
+      return doc || null;
+    }),
+    countDocuments: vi.fn(async () => store.courses.length),
+  },
+}));
+
+vi.mock('../src/modules/sections/section.model.js', () => ({
+  Section: {
+    find: vi.fn((filter) => wrapQuery(store.sections.filter((s) => s.course === filter.course))),
+    create: vi.fn(async (data) => {
+      const doc = { _id: nextId('sec'), ...data };
+      store.sections.push(doc);
+      return doc;
+    }),
+  },
+}));
+
+vi.mock('../src/modules/lessons/lesson.model.js', () => ({
+  Lesson: {
+    find: vi.fn((filter) => wrapQuery(store.lessons.filter((l) => l.course === filter.course))),
+    create: vi.fn(async (data) => {
+      const doc = { _id: nextId('les'), ...data };
+      store.lessons.push(doc);
+      return doc;
+    }),
+  },
+}));
+
+vi.mock('../src/modules/reviews/review.model.js', () => ({
+  Review: {
+    find: vi.fn(() => ({
+      populate: () => ({
+        sort: () => ({
+          limit: () => ({
+            lean: async () => [],
+          }),
+        }),
+      }),
+    })),
+  },
+}));
+
+const { seedBuiltInCourses } = await import('../src/scripts/seedCourses.js');
+const { getPublishedCourseBySlug } = await import('../src/modules/courses/course.service.js');
+
+describe('youtubeService URL & chapter parsing', () => {
+  it('parses playlist URLs', () => {
+    expect(extractIds('https://www.youtube.com/playlist?list=PL1234567890')).toEqual({
+      type: 'playlist',
+      playlistId: 'PL1234567890',
+      videoId: null,
+    });
+  });
+
+  it('parses watch + list URLs as playlist', () => {
+    expect(extractIds('https://www.youtube.com/watch?v=abcDEF12345&list=PL999')).toEqual({
+      type: 'playlist',
+      playlistId: 'PL999',
+      videoId: 'abcDEF12345',
+    });
+  });
+
+  it('parses single video URLs', () => {
+    expect(extractIds('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toEqual({
+      type: 'video',
+      playlistId: null,
+      videoId: 'dQw4w9WgXcQ',
+    });
+  });
+
+  it('parses youtu.be short URLs', () => {
+    expect(extractIds('https://youtu.be/dQw4w9WgXcQ')).toEqual({
+      type: 'video',
+      playlistId: null,
+      videoId: 'dQw4w9WgXcQ',
+    });
+  });
+
+  it('returns null for invalid or non-YouTube URLs', () => {
+    expect(extractIds('not-a-url')).toBeNull();
+    expect(extractIds('https://vimeo.com/123456')).toBeNull();
+    expect(extractIds('https://www.youtube.com/watch')).toBeNull();
+  });
+
+  it('parses chapters when 3+ timestamps exist and the first starts at 0:00', () => {
+    const description = [
+      '0:00 Introduction',
+      '02:30 Setup & Tools',
+      '10:00 Building the API',
+      '1:05:00 Deployment',
+    ].join('\n');
+
+    expect(parseChapters(description, 4200)).toEqual([
+      { title: 'Introduction', startSeconds: 0, endSeconds: 150, duration: 150 },
+      { title: 'Setup & Tools', startSeconds: 150, endSeconds: 600, duration: 450 },
+      { title: 'Building the API', startSeconds: 600, endSeconds: 3900, duration: 3300 },
+      { title: 'Deployment', startSeconds: 3900, endSeconds: 4200, duration: 300 },
+    ]);
+  });
+
+  it('rejects chapters with fewer than 3 timestamps', () => {
+    const description = '0:00 Intro\n05:00 Main Topic';
+    expect(parseChapters(description, 600)).toEqual([]);
+  });
+
+  it('rejects chapters when the first timestamp is not 0:00', () => {
+    const description = '0:15 Intro\n02:00 Setup\n05:00 Wrap Up';
+    expect(parseChapters(description, 600)).toEqual([]);
+  });
+});
+
+describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key)', () => {
+  beforeEach(() => {
+    store.categories.length = 0;
+    store.courses.length = 0;
+    store.sections.length = 0;
+    store.lessons.length = 0;
+    store.users.length = 0;
+    seq = 1;
+  });
+
+  it('creates 7 paid demo courses, skips PASTE_YOUTUBE_LINK_HERE placeholders, and is idempotent', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const first = await seedBuiltInCourses({ apiKey: '' });
+    expect(first).toEqual({ created: 7, skipped: 5, failed: 0 });
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('PASTE_YOUTUBE_LINK_HERE'));
+
+    expect(store.courses).toHaveLength(7);
+    expect(
+      store.courses.every((c) => c.isDemo === true && c.isExternal === false && c.status === 'published')
+    ).toBe(true);
+    expect(store.courses.every((c) => c.totalLessons > 0 && c.totalDuration > 0)).toBe(true);
+
+    const teacher = store.users.find((u) => u.name === 'Learnify Library');
+    expect(teacher).toBeTruthy();
+    expect(teacher.role).toBe('teacher');
+
+    // Verify course details hides youtubeVideoId/videoUrl for non-preview lessons
+    const details = await getPublishedCourseBySlug(store.courses[0].slug);
+    expect(details.course.effectivePrice).toBeLessThan(details.course.price);
+    const allLessons = details.curriculum.flatMap((s) => s.lessons);
+    expect(allLessons[0].isPreview).toBe(true);
+    expect(allLessons[0].youtubeVideoId).toBe('REPLACE_ME');
+    const nonPreview = allLessons.find((l) => !l.isPreview);
+    expect(nonPreview).toBeDefined();
+    expect(nonPreview.youtubeVideoId).toBeUndefined();
+    expect(nonPreview.previewVideoUrl).toBeUndefined();
+
+    // Second run must be idempotent
+    const second = await seedBuiltInCourses({ apiKey: '' });
+    expect(second).toEqual({ created: 0, skipped: 12, failed: 0 });
+    expect(store.courses).toHaveLength(7);
+
+    warnSpy.mockRestore();
+  });
+
+  it('still creates the 7 paid demo courses and skips YouTube courses when YOUTUBE_API_KEY is missing', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const summary = await seedBuiltInCourses({
+      apiKey: '',
+      youtubeCourses: [
+        {
+          slug: 'yt-test-course',
+          title: 'YouTube Test Course',
+          categorySlug: 'web-development',
+          url: 'https://www.youtube.com/playlist?list=PL123',
+        },
+      ],
+    });
+
+    expect(summary).toEqual({ created: 7, skipped: 1, failed: 0 });
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('YOUTUBE_API_KEY is missing'));
+    warnSpy.mockRestore();
+  });
+});

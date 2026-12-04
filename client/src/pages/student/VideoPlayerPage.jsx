@@ -138,7 +138,23 @@ export function VideoPlayerPage() {
         {/* Video & Details */}
         <div className="lg:col-span-3">
           <div className="aspect-video w-full bg-black">
-            {playableLesson?.playbackUrl ? (
+            {playableLesson?.videoProvider === 'youtube' ? (
+              playableLesson.youtubeVideoId && playableLesson.youtubeVideoId !== 'REPLACE_ME' ? (
+                <iframe
+                  key={playableLesson._id}
+                  src={`https://www.youtube.com/embed/${playableLesson.youtubeVideoId}?start=${playableLesson.startSeconds || 0}${playableLesson.endSeconds ? `&end=${playableLesson.endSeconds}` : ''}&rel=0`}
+                  title={playableLesson.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-gray-300">
+                  <p className="text-base font-semibold">Video coming soon</p>
+                  <p className="text-xs text-gray-400">This demo lesson video will be available shortly.</p>
+                </div>
+              )
+            ) : playableLesson?.playbackUrl ? (
               <video
                 ref={videoRef}
                 key={playableLesson.playbackUrl}

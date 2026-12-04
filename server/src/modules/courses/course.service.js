@@ -8,6 +8,7 @@ import { Section } from '../sections/section.model.js';
 import { User } from '../users/user.model.js';
 import { Course } from './course.model.js';
 import { withEffectivePrice } from '../../utils/pricing.js';
+import { fetchYouTubeCourseData } from '../../services/youtubeService.js';
 
 function slugifyTitle(title) {
   const base = title
@@ -138,7 +139,7 @@ export async function getPublishedCourseBySlug(slug) {
   const [sections, lessons, reviews] = await Promise.all([
     Section.find({ course: course._id }).sort({ order: 1 }).lean(),
     Lesson.find({ course: course._id })
-      .select('section title description duration order isPreview videoUrl')
+      .select('section title description duration order isPreview videoUrl videoProvider youtubeVideoId startSeconds endSeconds')
       .sort({ order: 1 })
       .lean(),
     Review.find({ course: course._id })
@@ -148,7 +149,7 @@ export async function getPublishedCourseBySlug(slug) {
       .lean(),
   ]);
 
-  // Strip videoUrl from non-preview lessons so paid content is never exposed publicly
+  // Strip videoUrl and youtubeVideoId from non-preview lessons so paid content is never exposed publicly
   const lessonsBySection = new Map();
   for (const lesson of lessons) {
     const safeLesson = {
@@ -159,7 +160,15 @@ export async function getPublishedCourseBySlug(slug) {
       duration: lesson.duration,
       order: lesson.order,
       isPreview: lesson.isPreview,
-      previewVideoUrl: lesson.isPreview ? lesson.videoUrl : undefined,
+      ...(lesson.isPreview
+        ? {
+            videoProvider: lesson.videoProvider || 'upload',
+            previewVideoUrl: lesson.videoUrl,
+            youtubeVideoId: lesson.youtubeVideoId,
+            startSeconds: lesson.startSeconds || 0,
+            endSeconds: lesson.endSeconds,
+          }
+        : {}),
     };
     const key = lesson.section.toString();
     if (!lessonsBySection.has(key)) lessonsBySection.set(key, []);
@@ -295,4 +304,83 @@ export async function submitCourseForReview(courseId, user) {
   course.rejectionReason = '';
   await course.save();
   return course;
+}
+
+export async function importYouTubeCourse(instructorId, payload) {
+  const category = payload.categorySlug
+    ? await Category.findOne({ slug: payload.categorySlug }).lean()
+    : await Category.findById(payload.category).lean();
+
+  if (!category) {
+    throw new AppError('Selected category does not exist', 400, 'INVALID_CATEGORY');
+  }
+
+  const ytData = await fetchYouTubeCourseData(payload.url);
+
+  if (ytData.sourcePlaylistId) {
+    const existingPlaylist = await Course.findOne({ sourcePlaylistId: ytData.sourcePlaylistId })
+      .select('_id')
+      .lean();
+    if (existingPlaylist) {
+      throw new AppError(
+        'This YouTube playlist has already been imported',
+        409,
+        'DUPLICATE_YOUTUBE_PLAYLIST'
+      );
+    }
+  }
+
+  const courseSlug = payload.slug || slugifyTitle(ytData.title);
+  const course = await Course.create({
+    title: payload.title || ytData.title,
+    slug: courseSlug,
+    subtitle: payload.subtitle || ytData.subtitle || '',
+    description: payload.description || ytData.description || ytData.title,
+    instructor: instructorId,
+    category: category._id,
+    price: payload.price ?? 0,
+    language: payload.language || 'English',
+    difficulty: payload.difficulty || 'beginner',
+    learningObjectives: payload.learningObjectives || [],
+    requirements: payload.requirements || [],
+    thumbnail: ytData.thumbnail,
+    status: payload.status || 'draft',
+    isDemo: false,
+    isExternal: true,
+    sourceChannelName: ytData.sourceChannelName,
+    sourceChannelUrl: ytData.sourceChannelUrl,
+    sourceUrl: ytData.sourceUrl,
+    ...(ytData.sourcePlaylistId ? { sourcePlaylistId: ytData.sourcePlaylistId } : {}),
+    totalEnrollments: 0,
+  });
+
+  for (let sIdx = 0; sIdx < ytData.sections.length; sIdx += 1) {
+    const secData = ytData.sections[sIdx];
+    const section = await Section.create({
+      course: course._id,
+      title: secData.title,
+      order: sIdx + 1,
+    });
+
+    for (let lIdx = 0; lIdx < secData.lessons.length; lIdx += 1) {
+      const lData = secData.lessons[lIdx];
+      await Lesson.create({
+        course: course._id,
+        section: section._id,
+        title: lData.title,
+        description: lData.description || '',
+        videoProvider: 'youtube',
+        youtubeVideoId: lData.youtubeVideoId,
+        duration: lData.duration || 0,
+        startSeconds: lData.startSeconds || 0,
+        endSeconds: lData.endSeconds ?? null,
+        order: lIdx + 1,
+        isPreview: Boolean(lData.isPreview),
+      });
+    }
+  }
+
+  await recalculateCourseStats(course._id);
+  const updated = await Course.findById(course._id).lean();
+  return withEffectivePrice(updated);
 }

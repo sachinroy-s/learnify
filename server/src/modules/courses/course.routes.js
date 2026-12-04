@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireRole, verifyJWT } from '../../middleware/auth.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as courseController from './course.controller.js';
-import { createCourseSchema, updateCourseSchema } from './course.validator.js';
+import { createCourseSchema, importYouTubeCourseSchema, updateCourseSchema } from './course.validator.js';
 
 const router = Router();
 
@@ -73,6 +73,13 @@ router.post(
   requireRole('teacher'),
   validate(createCourseSchema),
   courseController.createCourse
+);
+router.post(
+  '/instructor/import-youtube',
+  verifyJWT,
+  requireRole('teacher'),
+  validate(importYouTubeCourseSchema),
+  courseController.importYouTubeCourse
 );
 router.patch(
   '/:courseId',

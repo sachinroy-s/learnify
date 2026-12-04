@@ -308,7 +308,22 @@ export function CourseDetailsPage() {
               </button>
             </div>
             <div className="aspect-video bg-black">
-              {previewLesson.previewVideoUrl ? (
+              {previewLesson.videoProvider === 'youtube' ? (
+                previewLesson.youtubeVideoId && previewLesson.youtubeVideoId !== 'REPLACE_ME' ? (
+                  <iframe
+                    src={`https://www.youtube.com/embed/${previewLesson.youtubeVideoId}?start=${previewLesson.startSeconds || 0}${previewLesson.endSeconds ? `&end=${previewLesson.endSeconds}` : ''}&rel=0`}
+                    title={previewLesson.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center text-gray-300">
+                    <p className="text-base font-semibold">Video coming soon</p>
+                    <p className="text-xs text-gray-400">This demo preview video will be available shortly.</p>
+                  </div>
+                )
+              ) : previewLesson.previewVideoUrl ? (
                 <video src={previewLesson.previewVideoUrl} controls autoPlay className="h-full w-full" />
               ) : (
                 <div className="flex h-full items-center justify-center text-sm text-gray-400">

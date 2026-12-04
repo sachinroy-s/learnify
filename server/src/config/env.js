@@ -31,6 +31,8 @@ const envSchema = z.object({
   DEV_TEACHER_PASSWORD: z.string().optional().default('Teacher@12345'),
   DEV_STUDENT_EMAIL: z.string().optional().default('student@learnify.dev'),
   DEV_STUDENT_PASSWORD: z.string().optional().default('Student@12345'),
+  LEARNIFY_LIBRARY_EMAIL: z.string().optional().default('library@learnify.dev'),
+  LEARNIFY_LIBRARY_PASSWORD: z.string().optional().default('Library@12345'),
 });
 
 const parsed = envSchema.safeParse(process.env);

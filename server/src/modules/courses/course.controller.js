@@ -61,6 +61,15 @@ export const createCourse = asyncHandler(async (req, res) => {
   return sendResponse(res, { statusCode: 201, message: 'Course draft created', data: { course } });
 });
 
+export const importYouTubeCourse = asyncHandler(async (req, res) => {
+  const course = await courseService.importYouTubeCourse(req.user._id, req.body);
+  return sendResponse(res, {
+    statusCode: 201,
+    message: 'YouTube course imported',
+    data: { course },
+  });
+});
+
 export const updateCourse = asyncHandler(async (req, res) => {
   const course = await courseService.updateInstructorCourse(req.params.courseId, req.user, req.body);
   return sendResponse(res, { message: 'Course updated', data: { course } });

@@ -27,3 +27,13 @@ export const createCourseSchema = {
 export const updateCourseSchema = {
   body: createCourseSchema.body.partial(),
 };
+
+export const importYouTubeCourseSchema = {
+  body: z.object({
+    url: z.string().trim().min(1, 'YouTube URL is required'),
+    category: z.string().min(1, 'Category is required'),
+    difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'all']).optional().default('beginner'),
+    price: z.coerce.number().min(0).optional().default(0),
+    language: z.string().trim().optional().default('English'),
+  }),
+};
