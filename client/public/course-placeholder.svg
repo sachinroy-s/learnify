@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#EFF6FF"/>
+  <rect x="24" y="24" width="752" height="402" rx="16" fill="#DBEAFE" stroke="#93C5FD" stroke-width="2"/>
+  <circle cx="400" cy="195" r="44" fill="#2563EB"/>
+  <polygon points="388,175 388,215 422,195" fill="#FFFFFF"/>
+  <text x="400" y="275" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#1E3A8A">Learnify Course</text>
+  <text x="400" y="306" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" fill="#3B82F6">Structured Video Lessons</text>
+</svg>

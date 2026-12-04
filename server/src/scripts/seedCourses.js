@@ -7,9 +7,15 @@ import { env } from '../config/env.js';
 import { Category } from '../modules/categories/category.model.js';
 import { Course } from '../modules/courses/course.model.js';
 import { importYouTubeCourse, recalculateCourseStats } from '../modules/courses/course.service.js';
+import { Enrollment } from '../modules/enrollments/enrollment.model.js';
 import { Lesson } from '../modules/lessons/lesson.model.js';
+import { Payment } from '../modules/payments/payment.model.js';
 import { Section } from '../modules/sections/section.model.js';
 import { User } from '../modules/users/user.model.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const YOUTUBE_FREE_COURSES_PATH = path.resolve(__dirname, '../seed/youtubeFreeCourses.json');
+const PLACEHOLDER_THUMBNAIL = { url: '/course-placeholder.svg', publicId: '' };
 
 const DEFAULT_CATEGORIES = [
   {
@@ -28,9 +34,6 @@ const DEFAULT_CATEGORIES = [
     description: 'Python, machine learning, and data analytics.',
   },
 ];
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const YOUTUBE_FREE_COURSES_PATH = path.resolve(__dirname, '../seed/youtubeFreeCourses.json');
 
 function toSeedSlug(title) {
   return `yt-${title
@@ -59,242 +62,157 @@ export const YOUTUBE_FREE_COURSES = loadYouTubeFreeCourses();
 
 export const DEMO_PAID_COURSES = [
   {
-    slug: 'demo-fullstack-mern-bootcamp',
-    title: 'Full-Stack MERN Engineering Bootcamp',
-    subtitle: 'Build and deploy scalable React, Node.js, Express, and MongoDB apps.',
+    slug: 'demo-mern-stack',
+    title: 'MERN Stack',
+    subtitle: 'Build full-stack web apps with MongoDB, Express, React, and Node.js.',
     description:
-      'A comprehensive project-based course covering REST architecture, authentication, state management, and production deployment.',
+      'Learn how to set up Node and Express, model data in MongoDB with JWT authentication, and connect a React frontend for deployment.',
     categorySlug: 'web-development',
     difficulty: 'intermediate',
     language: 'English',
-    price: 1499,
-    discountPrice: 499,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&q=80',
-    learningObjectives: [
-      'Architect modular Express APIs with validation and RBAC',
-      'Build responsive React interfaces with TanStack Query',
-      'Model MongoDB schemas and indexes for real-world apps',
-    ],
-    requirements: ['Basic JavaScript and HTML/CSS familiarity'],
-    sections: [
-      {
-        title: 'Backend Architecture',
-        lessons: [
-          { title: 'Course Overview & Architecture', duration: 360, isPreview: true },
-          { title: 'MongoDB Schema Design & Indexing', duration: 640 },
-        ],
-      },
-      {
-        title: 'Frontend & Integration',
-        lessons: [
-          { title: 'React Query Data Fetching Patterns', duration: 520 },
-          { title: 'Protected Routes & Role Guards', duration: 480 },
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'demo-nextjs-typescript-production',
-    title: 'Next.js & TypeScript for Production Apps',
-    subtitle: 'Server components, type-safe APIs, and performance optimization.',
-    description:
-      'Master modern full-stack React with TypeScript, App Router patterns, caching strategies, and deployment workflows.',
-    categorySlug: 'web-development',
-    difficulty: 'advanced',
-    language: 'English',
-    price: 1999,
-    discountPrice: 699,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80',
-    learningObjectives: [
-      'Write end-to-end type-safe React and API layers',
-      'Optimize Core Web Vitals and bundle size',
-    ],
-    requirements: ['Prior experience with React'],
-    sections: [
-      {
-        title: 'TypeScript & Routing',
-        lessons: [
-          { title: 'Project Setup & Strict TypeScript', duration: 420, isPreview: true },
-          { title: 'Server vs Client Component Boundaries', duration: 580 },
-        ],
-      },
-      {
-        title: 'Caching & Deployment',
-        lessons: [
-          { title: 'Revalidation and Edge Caching', duration: 510 },
-          { title: 'Production Monitoring & Error Tracking', duration: 450 },
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'demo-tailwind-ui-masterclass',
-    title: 'Modern CSS & Tailwind UI Engineering',
-    subtitle: 'Craft clean, accessible, responsive web interfaces at speed.',
-    description:
-      'Learn layout systems, design tokens, accessible components, and responsive patterns using Tailwind CSS.',
-    categorySlug: 'web-development',
-    difficulty: 'beginner',
-    language: 'English',
     price: 999,
-    discountPrice: 399,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&q=80',
     learningObjectives: [
-      'Build responsive grids and Flexbox layouts effortlessly',
-      'Design reusable accessible UI component primitives',
+      'Set up a Node.js and Express server from scratch',
+      'Design MongoDB models and REST API endpoints',
+      'Implement JWT authentication for protected routes',
+      'Build React components, connect the API, and deploy',
     ],
-    requirements: ['Basic HTML knowledge'],
     sections: [
-      {
-        title: 'Layout & Design Tokens',
-        lessons: [
-          { title: 'Utility-First Workflow & Tokens', duration: 340, isPreview: true },
-          { title: 'Responsive Grids & Breakpoints', duration: 490 },
-        ],
-      },
-      {
-        title: 'Component Craft',
-        lessons: [
-          { title: 'Accessible Forms & Modals', duration: 530 },
-          { title: 'Micro-interactions & Polish', duration: 410 },
-        ],
-      },
+      { title: 'Setup & Basics', lessons: ['What is MERN', 'Node setup', 'Express server'] },
+      { title: 'Backend', lessons: ['MongoDB models', 'REST APIs', 'JWT auth'] },
+      { title: 'Frontend', lessons: ['React components', 'Connecting the API', 'Deployment'] },
     ],
   },
   {
-    slug: 'demo-ui-ux-design-systems',
-    title: 'Product Design & UI/UX Systems',
-    subtitle: 'From user research and wireframes to scalable Figma component libraries.',
+    slug: 'demo-react-mastery',
+    title: 'React Mastery',
+    subtitle: 'Master modern React fundamentals, routing, state management, and deployment.',
     description:
-      'Learn end-to-end product design: information architecture, typography, color hierarchy, and developer handoff.',
-    categorySlug: 'ui-ux-design',
-    difficulty: 'beginner',
+      'Progress from JSX, props, and hooks to Context API, React Router, form handling, and deploying a real-world React project.',
+    categorySlug: 'web-development',
+    difficulty: 'intermediate',
     language: 'English',
-    price: 1299,
-    discountPrice: 449,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800&q=80',
+    price: 799,
     learningObjectives: [
-      'Create consistent typography and spacing scales',
-      'Build reusable Figma variants and auto-layout components',
+      'Build reusable UI components with JSX, props, state, and events',
+      'Use React Hooks and Context API for shared state',
+      'Configure multi-page navigation with React Router and handle forms',
+      'Structure a real React project, integrate APIs, and deploy',
     ],
-    requirements: ['No prior design experience required'],
     sections: [
-      {
-        title: 'Foundations of Visual Hierarchy',
-        lessons: [
-          { title: 'Typography, Contrast & Spacing', duration: 390, isPreview: true },
-          { title: 'User Flows & Wireframing', duration: 510 },
-        ],
-      },
-      {
-        title: 'Design Systems in Practice',
-        lessons: [
-          { title: 'Component Variants & Tokens', duration: 600 },
-          { title: 'Usability Testing & Handoff', duration: 460 },
-        ],
-      },
+      { title: 'Core', lessons: ['JSX & props', 'State & events', 'Hooks'] },
+      { title: 'Advanced', lessons: ['Context API', 'React Router', 'Forms'] },
+      { title: 'Real Project', lessons: ['Folder structure', 'API calls', 'Deploy'] },
     ],
   },
   {
-    slug: 'demo-ux-research-prototyping',
-    title: 'UX Research & Interactive Prototyping',
-    subtitle: 'Validate product ideas with structured user interviews and clickable prototypes.',
+    slug: 'demo-spring-boot-for-beginners',
+    title: 'Spring Boot for Beginners',
+    subtitle: 'Create production-ready Java REST APIs with Spring Boot, JPA, and JWT security.',
     description:
-      'Master usability testing scripts, heuristic evaluations, and high-fidelity prototyping to ship user-centered products.',
-    categorySlug: 'ui-ux-design',
+      'Start with a Java refresher and Spring Boot setup, build CRUD APIs with JPA repositories, and add validation, error handling, and JWT security.',
+    categorySlug: 'web-development',
     difficulty: 'intermediate',
     language: 'English',
     price: 1199,
-    discountPrice: 499,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?w=800&q=80',
     learningObjectives: [
-      'Conduct unbiased user interviews and usability tests',
-      'Turn research insights into interactive prototypes',
+      'Configure a Spring Boot project and write your first REST controller',
+      'Model relational entities with JPA and Spring Data repositories',
+      'Build full CRUD APIs with request validation and exception handling',
+      'Secure backend endpoints with JWT authentication',
     ],
-    requirements: ['Basic familiarity with Figma or any design tool'],
     sections: [
-      {
-        title: 'Qualitative & Quantitative UX Research',
-        lessons: [
-          { title: 'Planning Usability Studies', duration: 370, isPreview: true },
-          { title: 'Synthesizing Findings & Affinity Maps', duration: 480 },
-        ],
-      },
-      {
-        title: 'Interactive Prototyping',
-        lessons: [
-          { title: 'Smart Animate & Micro-flows', duration: 540 },
-          { title: 'Presenting Research to Stakeholders', duration: 430 },
-        ],
-      },
+      { title: 'Intro', lessons: ['Java refresher', 'Spring Boot setup', 'First REST controller'] },
+      { title: 'Data', lessons: ['JPA & entities', 'Repositories', 'CRUD API'] },
+      { title: 'Production', lessons: ['Validation', 'Exception handling', 'JWT security'] },
     ],
   },
   {
-    slug: 'demo-data-science-python-sql',
-    title: 'Applied Data Science with Python & SQL',
-    subtitle: 'Clean, analyze, and visualize real-world datasets from scratch.',
+    slug: 'demo-machine-learning',
+    title: 'Machine Learning',
+    subtitle: 'Understand core ML algorithms, data preparation, model evaluation, and deployment.',
     description:
-      'Hands-on training in SQL querying, Pandas data manipulation, exploratory data analysis, and storytelling with charts.',
-    categorySlug: 'data-science',
-    difficulty: 'beginner',
-    language: 'English',
-    price: 1599,
-    discountPrice: 549,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80',
-    learningObjectives: [
-      'Write analytical SQL queries with joins and window functions',
-      'Clean and aggregate messy datasets with Pandas',
-    ],
-    requirements: ['Basic math and computer literacy'],
-    sections: [
-      {
-        title: 'SQL & Data Wrangling',
-        lessons: [
-          { title: 'Analytical SQL Essentials', duration: 450, isPreview: true },
-          { title: 'Data Cleaning with Pandas', duration: 610 },
-        ],
-      },
-      {
-        title: 'Exploratory Analysis & Charts',
-        lessons: [
-          { title: 'Statistical Summaries & Distributions', duration: 520 },
-          { title: 'Executive Dashboards & Storytelling', duration: 470 },
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'demo-practical-machine-learning',
-    title: 'Practical Machine Learning & Scikit-Learn',
-    subtitle: 'Train, evaluate, and tune supervised and unsupervised ML models.',
-    description:
-      'Learn regression, classification, cross-validation, feature engineering, and model evaluation with Scikit-Learn.',
+      'Build a strong foundation in NumPy and data cleaning, train regression and classification models, and complete a house price prediction project.',
     categorySlug: 'data-science',
     difficulty: 'intermediate',
     language: 'English',
-    price: 1899,
-    discountPrice: 649,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=800&q=80',
+    price: 1499,
     learningObjectives: [
-      'Build end-to-end Scikit-Learn pipelines without data leakage',
-      'Select metrics and tune hyperparameters systematically',
+      'Prepare datasets with NumPy basics and data cleaning techniques',
+      'Train linear regression and classification models',
+      'Evaluate model performance with standard ML metrics',
+      'Build, tune, and save a house price prediction model',
     ],
-    requirements: ['Basic Python and Pandas knowledge'],
     sections: [
-      {
-        title: 'Supervised Learning Core',
-        lessons: [
-          { title: 'Train/Test Splits & Cross-Validation', duration: 430, isPreview: true },
-          { title: 'Linear & Tree-Based Models', duration: 620 },
-        ],
-      },
-      {
-        title: 'Feature Engineering & Evaluation',
-        lessons: [
-          { title: 'Pipelines, Scaling & Encoding', duration: 550 },
-          { title: 'Precision, Recall & ROC-AUC', duration: 490 },
-        ],
-      },
+      { title: 'Foundations', lessons: ['What is ML', 'NumPy basics', 'Data cleaning'] },
+      { title: 'Models', lessons: ['Linear regression', 'Classification', 'Evaluating models'] },
+      { title: 'Project', lessons: ['House price prediction', 'Improving accuracy', 'Saving a model'] },
+    ],
+  },
+  {
+    slug: 'demo-data-analysis-with-pandas',
+    title: 'Data Analysis with Pandas',
+    subtitle: 'Clean, filter, group, and visualize tabular datasets using Python Pandas.',
+    description:
+      'Learn Series and DataFrames, handle missing values and grouping operations, and build a sales dashboard insights project.',
+    categorySlug: 'data-science',
+    difficulty: 'beginner',
+    language: 'English',
+    price: 699,
+    learningObjectives: [
+      'Work with Pandas Series, DataFrames, and CSV files',
+      'Select, filter, and clean missing values in real datasets',
+      'Summarize business metrics using grouping and aggregation',
+      'Visualize trends and deliver a sales dashboard project',
+    ],
+    sections: [
+      { title: 'Basics', lessons: ['Series & DataFrames', 'Reading CSV', 'Selecting data'] },
+      { title: 'Cleaning', lessons: ['Missing values', 'Filtering', 'Grouping'] },
+      { title: 'Insights', lessons: ['Visualizing data', 'Sales dashboard', 'Final project'] },
+    ],
+  },
+  {
+    slug: 'demo-design-systems',
+    title: 'Design Systems',
+    subtitle: 'Design scalable component libraries, tokens, and developer handoff workflows.',
+    description:
+      'Define color, typography, spacing, and grids, build reusable Figma variants, and document design tokens for seamless developer handoff.',
+    categorySlug: 'ui-ux-design',
+    difficulty: 'intermediate',
+    language: 'English',
+    price: 899,
+    learningObjectives: [
+      'Establish color, typography, spacing, and grid foundations',
+      'Design reusable buttons, inputs, cards, and navigation components',
+      'Organize component variants cleanly in Figma',
+      'Document design tokens and collaborate effectively with developers',
+    ],
+    sections: [
+      { title: 'Basics', lessons: ['What is a design system', 'Color & typography', 'Spacing & grids'] },
+      { title: 'Components', lessons: ['Buttons & inputs', 'Cards & navigation', 'Variants in Figma'] },
+      { title: 'Handoff', lessons: ['Documentation', 'Design tokens', 'Working with developers'] },
+    ],
+  },
+  {
+    slug: 'demo-ux-research',
+    title: 'UX Research',
+    subtitle: 'Run user interviews, synthesize personas and journey maps, and ship better UX.',
+    description:
+      'Practice user interviews and surveys, turn findings into personas, journey maps, and usability tests, and present an actionable UX case study.',
+    categorySlug: 'ui-ux-design',
+    difficulty: 'beginner',
+    language: 'English',
+    price: 499,
+    learningObjectives: [
+      'Plan and conduct effective user interviews and surveys',
+      'Synthesize research into personas and user journey maps',
+      'Run usability testing sessions to uncover friction points',
+      'Report findings, prioritize fixes, and write a UX case study',
+    ],
+    sections: [
+      { title: 'Basics', lessons: ['What is UX research', 'User interviews', 'Surveys'] },
+      { title: 'Analysis', lessons: ['Personas', 'Journey maps', 'Usability testing'] },
+      { title: 'Delivery', lessons: ['Reporting findings', 'Prioritizing fixes', 'Case study'] },
     ],
   },
 ];
@@ -332,15 +250,50 @@ async function ensureLearnifyLibraryTeacher() {
   return teacher;
 }
 
+async function cleanupOutdatedLibraryDemoCourses(libraryTeacherId, targetSlugs) {
+  const existingLibraryDemos = await Course.find({
+    instructor: libraryTeacherId,
+    isDemo: true,
+  })
+    .select('_id slug title')
+    .lean();
+
+  const outdated = existingLibraryDemos.filter((c) => !targetSlugs.has(c.slug));
+  if (outdated.length === 0) return 0;
+
+  const outdatedIds = outdated.map((c) => c._id);
+  const [enrollmentCount, paymentCount] = await Promise.all([
+    Enrollment.countDocuments({ course: { $in: outdatedIds } }),
+    Payment.countDocuments({ course: { $in: outdatedIds } }),
+  ]);
+
+  if (enrollmentCount > 0 || paymentCount > 0) {
+    throw new Error(
+      `Cannot replace outdated demo courses (${outdated.map((c) => c.title).join(', ')}): found ${enrollmentCount} enrollment(s) and ${paymentCount} payment(s).`
+    );
+  }
+
+  await Promise.all([
+    Lesson.deleteMany({ course: { $in: outdatedIds } }),
+    Section.deleteMany({ course: { $in: outdatedIds } }),
+    Course.deleteMany({ _id: { $in: outdatedIds } }),
+  ]);
+
+  return outdated.length;
+}
+
 export async function seedBuiltInCourses({
-  youtubeCourses = YOUTUBE_FREE_COURSES,
+  youtubeCourses = loadYouTubeFreeCourses(),
   demoCourses = DEMO_PAID_COURSES,
   apiKey = env.YOUTUBE_API_KEY,
 } = {}) {
-  const summary = { created: 0, skipped: 0, failed: 0 };
+  const summary = { created: 0, updated: 0, skipped: 0, failed: 0 };
 
   const categories = await ensureCategories();
   const libraryTeacher = await ensureLearnifyLibraryTeacher();
+
+  const targetDemoSlugs = new Set(demoCourses.map((d) => d.slug));
+  await cleanupOutdatedLibraryDemoCourses(libraryTeacher._id, targetDemoSlugs);
 
   // 1. Seed 5 Free YouTube courses
   for (const entry of youtubeCourses) {
@@ -378,7 +331,7 @@ export async function seedBuiltInCourses({
     }
   }
 
-  // 2. Seed 7 Paid Demo courses
+  // 2. Seed 7 Paid Demo courses (idempotent by slug)
   for (const demo of demoCourses) {
     try {
       const existing = await Course.findOne({ slug: demo.slug }).select('_id').lean();
@@ -400,12 +353,12 @@ export async function seedBuiltInCourses({
         instructor: libraryTeacher._id,
         category: category._id,
         price: demo.price,
-        discountPrice: demo.discountPrice ?? null,
+        discountPrice: null,
         language: demo.language || 'English',
-        difficulty: demo.difficulty || 'beginner',
-        learningObjectives: demo.learningObjectives || [],
-        requirements: demo.requirements || [],
-        thumbnail: { url: demo.thumbnailUrl || '', publicId: '' },
+        difficulty: demo.difficulty,
+        learningObjectives: demo.learningObjectives,
+        requirements: [],
+        thumbnail: PLACEHOLDER_THUMBNAIL,
         status: 'published',
         isDemo: true,
         isExternal: false,
@@ -421,18 +374,18 @@ export async function seedBuiltInCourses({
         });
 
         for (let lIdx = 0; lIdx < secData.lessons.length; lIdx += 1) {
-          const lData = secData.lessons[lIdx];
+          const lessonTitle = secData.lessons[lIdx];
           await Lesson.create({
             course: course._id,
             section: section._id,
-            title: lData.title,
+            title: lessonTitle,
             description: '',
             videoProvider: 'youtube',
             youtubeVideoId: 'REPLACE_ME',
-            duration: lData.duration || 0,
+            duration: 600,
             startSeconds: 0,
             order: lIdx + 1,
-            isPreview: sIdx === 0 && lIdx === 0 ? true : Boolean(lData.isPreview),
+            isPreview: sIdx === 0 && lIdx === 0,
           });
         }
       }
@@ -446,7 +399,7 @@ export async function seedBuiltInCourses({
   }
 
   console.log(
-    `[seedCourses] Summary -> created: ${summary.created}, skipped: ${summary.skipped}, failed: ${summary.failed}`
+    `[seedCourses] Summary -> created: ${summary.created}, updated: ${summary.updated}, skipped: ${summary.skipped}, failed: ${summary.failed}`
   );
   return summary;
 }

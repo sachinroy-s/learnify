@@ -45,11 +45,25 @@ vi.mock('../src/modules/users/user.model.js', () => ({
   },
 }));
 
+vi.mock('../src/modules/enrollments/enrollment.model.js', () => ({
+  Enrollment: {
+    countDocuments: vi.fn(async () => 0),
+  },
+}));
+
+vi.mock('../src/modules/payments/payment.model.js', () => ({
+  Payment: {
+    countDocuments: vi.fn(async () => 0),
+  },
+}));
+
 vi.mock('../src/modules/courses/course.model.js', () => ({
   Course: {
     find: vi.fn((filter) => {
       const matches = store.courses.filter((c) => {
         if (filter.status && c.status !== filter.status) return false;
+        if (filter.instructor && c.instructor !== filter.instructor) return false;
+        if (filter.isDemo !== undefined && c.isDemo !== filter.isDemo) return false;
         if (filter.$and) {
           for (const clause of filter.$and) {
             if (clause.$or) {
@@ -92,6 +106,7 @@ vi.mock('../src/modules/courses/course.model.js', () => ({
       return doc || null;
     }),
     countDocuments: vi.fn(async () => store.courses.length),
+    deleteMany: vi.fn(async () => ({ deletedCount: 0 })),
   },
 }));
 
@@ -103,6 +118,7 @@ vi.mock('../src/modules/sections/section.model.js', () => ({
       store.sections.push(doc);
       return doc;
     }),
+    deleteMany: vi.fn(async () => ({ deletedCount: 0 })),
   },
 }));
 
@@ -114,6 +130,7 @@ vi.mock('../src/modules/lessons/lesson.model.js', () => ({
       store.lessons.push(doc);
       return doc;
     }),
+    deleteMany: vi.fn(async () => ({ deletedCount: 0 })),
   },
 }));
 
@@ -216,14 +233,14 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const first = await seedBuiltInCourses({ apiKey: '' });
-    expect(first).toEqual({ created: 7, skipped: 5, failed: 0 });
+    expect(first).toEqual({ created: 7, updated: 0, skipped: 5, failed: 0 });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('PASTE_YOUTUBE_LINK_HERE'));
 
     expect(store.courses).toHaveLength(7);
     expect(
       store.courses.every((c) => c.isDemo === true && c.isExternal === false && c.status === 'published')
     ).toBe(true);
-    expect(store.courses.every((c) => c.totalLessons > 0 && c.totalDuration > 0)).toBe(true);
+    expect(store.courses.every((c) => c.totalLessons === 9 && c.totalDuration === 5400)).toBe(true);
 
     const teacher = store.users.find((u) => u.name === 'Learnify Library');
     expect(teacher).toBeTruthy();
@@ -231,8 +248,9 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
 
     // Verify course details hides youtubeVideoId/videoUrl for non-preview lessons
     const details = await getPublishedCourseBySlug(store.courses[0].slug);
-    expect(details.course.effectivePrice).toBeLessThan(details.course.price);
+    expect(details.course.effectivePrice).toBe(store.courses[0].price);
     const allLessons = details.curriculum.flatMap((s) => s.lessons);
+    expect(allLessons).toHaveLength(9);
     expect(allLessons[0].isPreview).toBe(true);
     expect(allLessons[0].youtubeVideoId).toBe('REPLACE_ME');
     const nonPreview = allLessons.find((l) => !l.isPreview);
@@ -242,7 +260,7 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
 
     // Second run must be idempotent
     const second = await seedBuiltInCourses({ apiKey: '' });
-    expect(second).toEqual({ created: 0, skipped: 12, failed: 0 });
+    expect(second).toEqual({ created: 0, updated: 0, skipped: 12, failed: 0 });
     expect(store.courses).toHaveLength(7);
 
     warnSpy.mockRestore();
@@ -263,7 +281,7 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
       ],
     });
 
-    expect(summary).toEqual({ created: 7, skipped: 1, failed: 0 });
+    expect(summary).toEqual({ created: 7, updated: 0, skipped: 1, failed: 0 });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('YOUTUBE_API_KEY is missing'));
     warnSpy.mockRestore();
   });
