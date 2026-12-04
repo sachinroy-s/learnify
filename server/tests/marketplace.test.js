@@ -142,13 +142,18 @@ describe('Public Marketplace Endpoints', () => {
     expect(okRes.body.success).toBe(true);
   });
 
-  it('GET /api/stats/public returns public platform counts', async () => {
-    const res = await request(app).get('/api/stats/public');
-    expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({
-      totalPublishedCourses: 1,
-      totalCategories: 3,
-      totalLearners: 12,
-    });
+  it('GET /api/stats/public and /api/v1/stats/public return public platform counts', async () => {
+    const [legacyRes, v1Res] = await Promise.all([
+      request(app).get('/api/stats/public'),
+      request(app).get('/api/v1/stats/public'),
+    ]);
+    for (const res of [legacyRes, v1Res]) {
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({
+        totalPublishedCourses: 1,
+        totalCategories: 3,
+        totalLearners: 12,
+      });
+    }
   });
 });

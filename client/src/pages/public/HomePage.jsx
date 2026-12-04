@@ -101,7 +101,7 @@ export function HomePage() {
           <div className="space-y-6 lg:col-span-7">
             <Badge variant="primary">Learnify Online Learning Marketplace</Badge>
             <h1 className="text-4xl font-bold tracking-tight text-[#111827] sm:text-5xl">
-              Learn practical skills from free, curated video courses.
+              Learn practical skills from free and demo video courses.
             </h1>
             <p className="text-lg leading-relaxed text-[#4B5563]">
               Explore structured courses in web development, data science and design. Learn at your

@@ -224,8 +224,12 @@ export function PublicLayout() {
             </ul>
           </div>
         </div>
-        <div className="mx-auto mt-10 max-w-7xl border-t border-[#E5E7EB] px-4 pt-6 text-xs text-[#6B7280] sm:px-6 lg:px-8">
-          © {new Date().getFullYear()} Learnify. All rights reserved.
+        <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-2 border-t border-[#E5E7EB] px-4 pt-6 text-xs text-[#6B7280] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <span>© {new Date().getFullYear()} Learnify. All rights reserved.</span>
+          <span>
+            Some courses are curated from free YouTube content with full credit to the original
+            creators. Paid courses are demo courses and no real money is charged.
+          </span>
         </div>
       </footer>
     </div>
