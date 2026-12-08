@@ -65,21 +65,33 @@ vi.mock('../src/modules/categories/category.model.js', () => ({
   },
 }));
 
+const adminCoursesMockData = [
+  { _id: 'c1', title: 'MERN Stack', status: 'published', category: 'cat_1', instructor: { name: 'Learnify Library' } },
+  { _id: 'c2', title: 'Legacy Course', category: 'Data Science', instructor: { name: 'Sachin' } },
+  { _id: 'c3', title: 'v13456', status: 'pending_review', category: 'cat_1', instructor: { name: 'sharma' } },
+  { _id: 'c4', title: 'Rejected Course', status: 'rejected', category: 'cat_1', instructor: { name: 'sharma' } },
+  { _id: 'c5', title: 'Unpublished Course', status: 'unpublished', category: 'cat_1', instructor: { name: 'gotham knight' } },
+];
+
 vi.mock('../src/modules/courses/course.model.js', () => ({
   Course: {
     findById: vi.fn(async (id) => (id === 'course_p1' ? mockCourse : null)),
-    find: vi.fn(() => ({
-      populate: vi.fn().mockReturnThis(),
-      sort: vi.fn().mockReturnThis(),
-      skip: vi.fn().mockReturnThis(),
-      limit: vi.fn(() => ({
-        lean: vi.fn(async () => [
-          { _id: 'c1', title: 'MERN Stack', status: 'published', category: 'cat_1', instructor: { name: 'Learnify Library' } },
-          { _id: 'c2', title: 'Legacy Course', category: 'Data Science', instructor: { name: 'Sachin' } },
-        ]),
-      })),
-    })),
-    countDocuments: vi.fn(async () => 2),
+    find: vi.fn((filter = {}) => {
+      const filtered = adminCoursesMockData.filter((c) => {
+        if (!filter.status) return true;
+        if (filter.status.$in) return filter.status.$in.includes(c.status);
+        return c.status === filter.status;
+      });
+      return {
+        populate: vi.fn().mockReturnThis(),
+        sort: vi.fn().mockReturnThis(),
+        skip: vi.fn().mockReturnThis(),
+        limit: vi.fn(() => ({
+          lean: vi.fn(async () => filtered),
+        })),
+      };
+    }),
+    countDocuments: vi.fn(async () => adminCoursesMockData.length),
   },
 }));
 
@@ -158,19 +170,25 @@ describe('Admin Governance & RBAC', () => {
     const res = await request(app).get('/api/v1/admin/stats').set('Cookie', cookieFor(mockUsers[0]));
     expect(res.status).toBe(200);
     expect(res.body.data.stats.totalRevenue).toBe(2498);
-    expect(res.body.data.stats.publishedCourses).toBe(2);
-    expect(res.body.data.stats.pendingCourses).toBe(2);
+    expect(res.body.data.stats.publishedCourses).toBe(5);
+    expect(res.body.data.stats.pendingCourses).toBe(5);
     expect(res.body.data.recentPayments).toHaveLength(1);
     expect(res.body.data.recentPayments[0].amount).toBe(999);
   });
 
-  it('GET /api/v1/admin/courses returns courses including legacy string categories without CastError', async () => {
+  it('GET /api/v1/admin/courses returns courses across all statuses including legacy pending_review and string categories', async () => {
     const res = await request(app).get('/api/v1/admin/courses').set('Cookie', cookieFor(mockUsers[0]));
     expect(res.status).toBe(200);
-    expect(res.body.data.courses).toHaveLength(2);
+    expect(res.body.data.courses).toHaveLength(5);
     expect(res.body.data.courses[0].category).toEqual({ _id: 'cat_1', name: 'Web Development' });
     expect(res.body.data.courses[1].category).toEqual({ name: 'Data Science' });
-    expect(res.body.meta.total).toBe(2);
+    expect(res.body.meta.total).toBe(5);
+
+    const pendingRes = await request(app)
+      .get('/api/v1/admin/courses?status=pending')
+      .set('Cookie', cookieFor(mockUsers[0]));
+    expect(pendingRes.status).toBe(200);
+    expect(pendingRes.body.data.courses.map((c) => c.title)).toEqual(['v13456']);
   });
 
   it('allows admin to change another user role and blocks changing own role', async () => {

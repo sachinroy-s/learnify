@@ -43,7 +43,7 @@ export async function getAdminStats() {
     User.countDocuments({ role: 'teacher' }),
     Course.countDocuments(),
     Course.countDocuments({ status: 'published' }),
-    Course.countDocuments({ status: 'pending' }),
+    Course.countDocuments({ status: { $in: ['pending', 'pending_review'] } }),
     InstructorApplication.countDocuments({ status: 'pending' }),
     Enrollment.countDocuments({ enrollmentStatus: 'active' }),
     Payment.aggregate([
@@ -196,9 +196,13 @@ export async function reviewInstructorApplication(adminId, appId, { status, reje
 }
 
 export async function listAdminCourses(query = {}) {
-  const { page, limit, skip } = parsePagination(query, { defaultLimit: 20 });
+  const { page, limit, skip } = parsePagination(query, { defaultLimit: 50, maxLimit: 100 });
   const filter = {};
-  if (query.status) filter.status = query.status;
+  if (query.status === 'pending') {
+    filter.status = { $in: ['pending', 'pending_review'] };
+  } else if (query.status) {
+    filter.status = query.status;
+  }
 
   const [rawCourses, total, categories] = await Promise.all([
     Course.find(filter)

@@ -8,20 +8,28 @@ import { formatINR } from '@/utils/formatters';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
+import { Pagination } from '@/components/common/Pagination';
 
 export function AdminCoursesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || '');
+  const [page, setPage] = useState(1);
   const [previewCourseId, setPreviewCourseId] = useState(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setStatusFilter(searchParams.get('status') || '');
+    setPage(1);
   }, [searchParams]);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin', 'courses', statusFilter],
-    queryFn: () => adminService.getCourses(statusFilter ? { status: statusFilter } : {}),
+    queryKey: ['admin', 'courses', statusFilter, page],
+    queryFn: () =>
+      adminService.getCourses({
+        page,
+        limit: 50,
+        ...(statusFilter ? { status: statusFilter } : {}),
+      }),
   });
 
   const { data: previewData, isLoading: previewLoading } = useQuery({
@@ -53,9 +61,11 @@ export function AdminCoursesPage() {
     );
   }
   const courses = data?.courses || [];
+  const meta = data?.meta || { page: 1, totalPages: 1, total: courses.length };
 
   const handleTabChange = (val) => {
     setStatusFilter(val);
+    setPage(1);
     if (val) setSearchParams({ status: val });
     else setSearchParams({});
   };
@@ -127,7 +137,7 @@ export function AdminCoursesPage() {
                         Approve
                       </Button>
                     )}
-                    {c.status === 'pending' && (
+                    {['pending', 'pending_review'].includes(c.status) && (
                       <Button
                         size="sm"
                         variant="destructive"
@@ -162,6 +172,8 @@ export function AdminCoursesPage() {
           </tbody>
         </table>
       </div>
+
+      <Pagination page={meta.page} totalPages={meta.totalPages} onPageChange={setPage} />
 
       {/* Course Preview Modal */}
       {previewCourseId && (
