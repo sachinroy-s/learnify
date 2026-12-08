@@ -19,7 +19,7 @@ export function AdminCoursesPage() {
     setStatusFilter(searchParams.get('status') || '');
   }, [searchParams]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'courses', statusFilter],
     queryFn: () => adminService.getCourses(statusFilter ? { status: statusFilter } : {}),
   });
@@ -42,6 +42,16 @@ export function AdminCoursesPage() {
   });
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (isError) {
+    return (
+      <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-6 text-center">
+        <p className="text-sm font-medium text-[#B91C1C]">Unable to load courses for moderation.</p>
+        <Button size="sm" variant="outline" className="mt-3" onClick={() => refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
   const courses = data?.courses || [];
 
   const handleTabChange = (val) => {
@@ -99,7 +109,7 @@ export function AdminCoursesPage() {
                           : 'warning'
                     }
                   >
-                    {c.status.replace('_', ' ')}
+                    {(c.status || 'no status').replace('_', ' ')}
                   </Badge>
                 </td>
                 <td className="px-4 py-3 text-right">

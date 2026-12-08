@@ -1,6 +1,7 @@
 import { AppError } from '../../middleware/error.middleware.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
 import { Course } from '../courses/course.model.js';
+import { Category } from '../categories/category.model.js';
 import { Enrollment } from '../enrollments/enrollment.model.js';
 import { InstructorApplication } from '../instructors/instructorApplication.model.js';
 import { Lesson } from '../lessons/lesson.model.js';
@@ -199,16 +200,30 @@ export async function listAdminCourses(query = {}) {
   const filter = {};
   if (query.status) filter.status = query.status;
 
-  const [courses, total] = await Promise.all([
+  const [rawCourses, total, categories] = await Promise.all([
     Course.find(filter)
       .populate('instructor', 'name email')
-      .populate('category', 'name')
       .sort({ updatedAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
     Course.countDocuments(filter),
+    Category.find().select('name').lean(),
   ]);
+
+  const categoryById = new Map(categories.map((cat) => [cat._id.toString(), cat]));
+  const courses = rawCourses.map((c) => {
+    const rawCat = c.category;
+    let resolvedCategory = null;
+    if (rawCat && typeof rawCat === 'object' && rawCat.name) {
+      resolvedCategory = rawCat;
+    } else if (rawCat) {
+      const key = rawCat.toString();
+      resolvedCategory = categoryById.get(key) || { name: key };
+    }
+    return { ...c, category: resolvedCategory };
+  });
+
   return { courses, meta: buildPaginationMeta({ page, limit, total }) };
 }
 
