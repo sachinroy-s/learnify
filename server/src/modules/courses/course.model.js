@@ -149,7 +149,10 @@ const courseSchema = new mongoose.Schema(
 
 courseSchema.index({ status: 1, category: 1, averageRating: -1 });
 courseSchema.index({ instructor: 1, status: 1 });
-courseSchema.index({ title: 'text', subtitle: 'text', description: 'text' });
+courseSchema.index(
+  { title: 'text', subtitle: 'text', description: 'text' },
+  { language_override: 'textSearchLanguage' }
+);
 courseSchema.index({ sourcePlaylistId: 1 }, { unique: true, sparse: true });
 
 export const Course = mongoose.model('Course', courseSchema);

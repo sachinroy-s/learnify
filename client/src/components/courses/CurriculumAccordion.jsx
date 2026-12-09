@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, Lock, PlayCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { formatDuration } from '@/utils/formatters';
+import { formatDuration, formatLessonCount } from '@/utils/formatters';
 
 export function CurriculumAccordion({ curriculum = [], onPreview }) {
   const [openIds, setOpenIds] = useState(() => (curriculum[0] ? [curriculum[0]._id] : []));
@@ -27,7 +27,7 @@ export function CurriculumAccordion({ curriculum = [], onPreview }) {
             >
               <div>
                 <h4 className="text-sm font-semibold text-[#111827]">{section.title}</h4>
-                <p className="text-xs text-[#6B7280]">{section.lessons?.length || 0} lessons</p>
+                <p className="text-xs text-[#6B7280]">{formatLessonCount(section.lessons?.length)}</p>
               </div>
               <ChevronDown
                 className={`h-4 w-4 text-[#4B5563] transition-transform ${isOpen ? 'rotate-180' : ''}`}

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { marketplaceService } from '@/services/marketplace.service';
 import { studentService } from '@/services/student.service';
 import { useAuth } from '@/features/auth/AuthContext';
-import { formatDuration, formatINR } from '@/utils/formatters';
+import { formatDuration, formatINR, formatLessonCount } from '@/utils/formatters';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
@@ -280,7 +280,7 @@ export function CourseDetailsPage() {
         <div>
           <h2 className="text-xl font-bold text-[#111827]">Course Curriculum</h2>
           <p className="mt-1 mb-4 text-sm text-[#4B5563]">
-            {course.totalLessons || 0} lessons · {formatDuration(course.totalDuration)} total length
+            {formatLessonCount(course.totalLessons)} · {formatDuration(course.totalDuration)} total length
           </p>
           <CurriculumAccordion curriculum={curriculum} onPreview={(l) => setPreviewLesson(l)} />
         </div>

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, Clock, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { formatDuration, formatINR } from '@/utils/formatters';
+import { formatDuration, formatINR, formatLessonCount } from '@/utils/formatters';
 
 export function CourseCard({ course }) {
   const effectivePrice = course.effectivePrice ?? course.price;
@@ -55,7 +55,7 @@ export function CourseCard({ course }) {
             <Clock className="h-3.5 w-3.5" />
             {formatDuration(course.totalDuration)}
           </span>
-          <span>{course.totalLessons || 0} lessons</span>
+          <span>{formatLessonCount(course.totalLessons)}</span>
         </div>
 
         <div className="mt-auto flex items-center justify-between border-t border-[#F3F4F6] pt-3">

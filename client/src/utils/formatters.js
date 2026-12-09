@@ -15,3 +15,8 @@ export function formatDuration(seconds = 0) {
   if (mins > 0) return `${mins}m`;
   return `${total}s`;
 }
+
+export function formatLessonCount(count = 0) {
+  const n = Number(count) || 0;
+  return n === 1 ? '1 lesson' : `${n} lessons`;
+}

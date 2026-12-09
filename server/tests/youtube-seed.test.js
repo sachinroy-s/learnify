@@ -178,11 +178,16 @@ describe('youtubeService URL & chapter parsing', () => {
     });
   });
 
-  it('parses youtu.be short URLs', () => {
+  it('parses youtu.be short URLs including IDs starting with a hyphen', () => {
     expect(extractIds('https://youtu.be/dQw4w9WgXcQ')).toEqual({
       type: 'video',
       playlistId: null,
       videoId: 'dQw4w9WgXcQ',
+    });
+    expect(extractIds('https://youtu.be/-6KHvE78Fv0')).toEqual({
+      type: 'video',
+      playlistId: null,
+      videoId: '-6KHvE78Fv0',
     });
   });
 
@@ -232,8 +237,17 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
   it('creates 7 paid demo courses, skips PASTE_YOUTUBE_LINK_HERE placeholders, and is idempotent', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const first = await seedBuiltInCourses({ apiKey: '' });
-    expect(first).toEqual({ created: 7, updated: 0, skipped: 5, failed: 0 });
+    const placeholderList = [
+      {
+        slug: 'yt-placeholder',
+        title: 'Placeholder Course',
+        categorySlug: 'web-development',
+        url: 'PASTE_YOUTUBE_LINK_HERE',
+      },
+    ];
+
+    const first = await seedBuiltInCourses({ apiKey: '', youtubeCourses: placeholderList });
+    expect(first).toEqual({ created: 7, updated: 0, skipped: 1, failed: 0 });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('PASTE_YOUTUBE_LINK_HERE'));
 
     expect(store.courses).toHaveLength(7);
@@ -259,8 +273,8 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     expect(nonPreview.previewVideoUrl).toBeUndefined();
 
     // Second run must be idempotent
-    const second = await seedBuiltInCourses({ apiKey: '' });
-    expect(second).toEqual({ created: 0, updated: 0, skipped: 12, failed: 0 });
+    const second = await seedBuiltInCourses({ apiKey: '', youtubeCourses: placeholderList });
+    expect(second).toEqual({ created: 0, updated: 0, skipped: 8, failed: 0 });
     expect(store.courses).toHaveLength(7);
 
     warnSpy.mockRestore();

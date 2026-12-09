@@ -3,33 +3,39 @@
   "courses": [
     {
       "title": "HTML & CSS",
-      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "url": "https://youtu.be/kUMe1FH4CHE",
       "category": "web-development",
-      "difficulty": "beginner"
+      "difficulty": "beginner",
+      "language": "English"
     },
     {
       "title": "JavaScript Basics",
-      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "url": "https://youtu.be/poo0BXryffI",
       "category": "web-development",
-      "difficulty": "beginner"
+      "difficulty": "beginner",
+      "language": "Tamil"
     },
     {
-      "title": "Python Basics",
-      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "slug": "yt-python-basics",
+      "title": "Python for Beginners (AI-focused)",
+      "url": "https://youtu.be/ygXn5nV5qFc",
       "category": "data-science",
-      "difficulty": "beginner"
+      "difficulty": "beginner",
+      "language": "English"
     },
     {
       "title": "SQL Basics",
-      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "url": "https://youtu.be/-6KHvE78Fv0",
       "category": "data-science",
-      "difficulty": "beginner"
+      "difficulty": "beginner",
+      "language": "Tamil"
     },
     {
       "title": "Figma Basics",
-      "url": "PASTE_YOUTUBE_LINK_HERE",
+      "url": "https://youtu.be/HZuk6Wkx_Eg",
       "category": "ui-ux-design",
-      "difficulty": "beginner"
+      "difficulty": "beginner",
+      "language": "English"
     }
   ]
 }

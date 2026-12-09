@@ -310,9 +310,15 @@ export async function seedBuiltInCourses({
         continue;
       }
 
-      const existing = await Course.findOne({ slug: entry.slug }).select('_id').lean();
+      const existing = await Course.findOne({ slug: entry.slug }).select('_id language').lean();
       if (existing) {
-        summary.skipped += 1;
+        const targetLanguage = entry.language || 'English';
+        if (existing.language !== targetLanguage) {
+          await Course.updateOne({ _id: existing._id }, { $set: { language: targetLanguage } });
+          summary.updated += 1;
+        } else {
+          summary.skipped += 1;
+        }
         continue;
       }
 
