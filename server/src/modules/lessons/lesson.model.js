@@ -59,6 +59,16 @@ const lessonSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    sourceChannelName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    sourceChannelUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     startSeconds: {
       type: Number,
       default: 0,

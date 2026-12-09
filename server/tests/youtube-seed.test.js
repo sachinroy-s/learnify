@@ -113,6 +113,13 @@ vi.mock('../src/modules/courses/course.model.js', () => ({
 vi.mock('../src/modules/sections/section.model.js', () => ({
   Section: {
     find: vi.fn((filter) => wrapQuery(store.sections.filter((s) => s.course === filter.course))),
+    findOne: vi.fn((filter) =>
+      wrapQuery(
+        store.sections
+          .filter((s) => s.course === filter.course)
+          .sort((a, b) => (a.order || 0) - (b.order || 0))[0] || null
+      )
+    ),
     create: vi.fn(async (data) => {
       const doc = { _id: nextId('sec'), ...data };
       store.sections.push(doc);
@@ -125,10 +132,22 @@ vi.mock('../src/modules/sections/section.model.js', () => ({
 vi.mock('../src/modules/lessons/lesson.model.js', () => ({
   Lesson: {
     find: vi.fn((filter) => wrapQuery(store.lessons.filter((l) => l.course === filter.course))),
+    findOne: vi.fn((filter) =>
+      wrapQuery(
+        store.lessons
+          .filter((l) => l.course === filter.course && l.section === filter.section)
+          .sort((a, b) => (a.order || 0) - (b.order || 0))[0] || null
+      )
+    ),
     create: vi.fn(async (data) => {
       const doc = { _id: nextId('les'), ...data };
       store.lessons.push(doc);
       return doc;
+    }),
+    updateOne: vi.fn(async (filter, update) => {
+      const doc = store.lessons.find((l) => l._id === filter._id);
+      if (doc && update.$set) Object.assign(doc, update.$set);
+      return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 };
     }),
     deleteMany: vi.fn(async () => ({ deletedCount: 0 })),
   },
@@ -254,7 +273,7 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     expect(
       store.courses.every((c) => c.isDemo === true && c.isExternal === false && c.status === 'published')
     ).toBe(true);
-    expect(store.courses.every((c) => c.totalLessons === 9 && c.totalDuration === 5400)).toBe(true);
+    expect(store.courses.every((c) => c.totalLessons === 9 && c.totalDuration > 5000)).toBe(true);
 
     const teacher = store.users.find((u) => u.name === 'Learnify Library');
     expect(teacher).toBeTruthy();
@@ -266,7 +285,7 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     const allLessons = details.curriculum.flatMap((s) => s.lessons);
     expect(allLessons).toHaveLength(9);
     expect(allLessons[0].isPreview).toBe(true);
-    expect(allLessons[0].youtubeVideoId).toBe('REPLACE_ME');
+    expect(allLessons[0].youtubeVideoId).toBe('98BzS5Oz5E4');
     const nonPreview = allLessons.find((l) => !l.isPreview);
     expect(nonPreview).toBeDefined();
     expect(nonPreview.youtubeVideoId).toBeUndefined();

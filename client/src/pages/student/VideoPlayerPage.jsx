@@ -175,6 +175,25 @@ export function VideoPlayerPage() {
           </div>
 
           <div className="mx-auto max-w-4xl space-y-6 p-6">
+            {(playableLesson?.sourceChannelName || (course?.isExternal && course?.sourceChannelName)) && (
+              <p className="text-xs text-[#6B7280]">
+                Video content by{' '}
+                {(playableLesson?.sourceChannelUrl || course?.sourceChannelUrl) ? (
+                  <a
+                    href={playableLesson?.sourceChannelUrl || course?.sourceChannelUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-[#2563EB] hover:underline"
+                  >
+                    {playableLesson?.sourceChannelName || course?.sourceChannelName}
+                  </a>
+                ) : (
+                  <span className="font-medium text-[#111827]">
+                    {playableLesson?.sourceChannelName || course?.sourceChannelName}
+                  </span>
+                )}
+              </p>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB] pb-4">
               <div>
                 <h2 className="text-xl font-bold text-[#111827]">{playableLesson?.title}</h2>

@@ -71,6 +71,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'intermediate',
     language: 'English',
     price: 999,
+    previewVideo: {
+      youtubeVideoId: '98BzS5Oz5E4',
+      duration: 425,
+      channelName: 'Net Ninja',
+      channelUrl: 'https://www.youtube.com/channel/UCW5YeuERMmlnqo4oq8vwUpg',
+    },
     learningObjectives: [
       'Set up a Node.js and Express server from scratch',
       'Design MongoDB models and REST API endpoints',
@@ -93,6 +99,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'intermediate',
     language: 'English',
     price: 799,
+    previewVideo: {
+      youtubeVideoId: 'uvEAvxWvwOs',
+      duration: 729,
+      channelName: 'Bro Code',
+      channelUrl: 'https://www.youtube.com/channel/UC4SVo0Ue36XCfOyb5Lh1viQ',
+    },
     learningObjectives: [
       'Build reusable UI components with JSX, props, state, and events',
       'Use React Hooks and Context API for shared state',
@@ -115,6 +127,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'intermediate',
     language: 'English',
     price: 1199,
+    previewVideo: {
+      youtubeVideoId: 'RRubcjpTkks',
+      duration: 840,
+      channelName: 'Alex Lee',
+      channelUrl: 'https://www.youtube.com/channel/UC_fFL5jgoCOrwAVoM_fBYwA',
+    },
     learningObjectives: [
       'Configure a Spring Boot project and write your first REST controller',
       'Model relational entities with JPA and Spring Data repositories',
@@ -137,6 +155,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'intermediate',
     language: 'English',
     price: 1499,
+    previewVideo: {
+      youtubeVideoId: 'qYNweeDHiyU',
+      duration: 601,
+      channelName: 'IBM Technology',
+      channelUrl: 'https://www.youtube.com/channel/UCKWaEZ-_VweaEx1j62do_vQ',
+    },
     learningObjectives: [
       'Prepare datasets with NumPy basics and data cleaning techniques',
       'Train linear regression and classification models',
@@ -159,6 +183,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'beginner',
     language: 'English',
     price: 699,
+    previewVideo: {
+      youtubeVideoId: 'zmdjNSmRXF4',
+      duration: 2015,
+      channelName: 'Corey Schafer',
+      channelUrl: 'https://www.youtube.com/channel/UCCezIgC97PvUuR4_gbFUs5g',
+    },
     learningObjectives: [
       'Work with Pandas Series, DataFrames, and CSV files',
       'Select, filter, and clean missing values in real datasets',
@@ -181,6 +211,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'intermediate',
     language: 'English',
     price: 899,
+    previewVideo: {
+      youtubeVideoId: 'YLo6g58vUm0',
+      duration: 943,
+      channelName: 'Figma',
+      channelUrl: 'https://www.youtube.com/channel/UCQsVmhSa4X-G3lHlUtejzLA',
+    },
     learningObjectives: [
       'Establish color, typography, spacing, and grid foundations',
       'Design reusable buttons, inputs, cards, and navigation components',
@@ -203,6 +239,12 @@ export const DEMO_PAID_COURSES = [
     difficulty: 'beginner',
     language: 'English',
     price: 499,
+    previewVideo: {
+      youtubeVideoId: 'kQ_6faxhyIw',
+      duration: 1380,
+      channelName: 'Grow with Google',
+      channelUrl: 'https://www.youtube.com/channel/UC_fyAp919RnkKmBrMXGwnUQ',
+    },
     learningObjectives: [
       'Plan and conduct effective user interviews and surveys',
       'Synthesize research into personas and user journey maps',
@@ -337,11 +379,41 @@ export async function seedBuiltInCourses({
     }
   }
 
-  // 2. Seed 7 Paid Demo courses (idempotent by slug)
+  // 2. Seed 7 Paid Demo courses (idempotent by slug; updates preview lesson if changed)
   for (const demo of demoCourses) {
     try {
       const existing = await Course.findOne({ slug: demo.slug }).select('_id').lean();
       if (existing) {
+        const pv = demo.previewVideo;
+        if (pv) {
+          const firstSection = await Section.findOne({ course: existing._id }).sort({ order: 1 }).lean();
+          const firstLesson = firstSection
+            ? await Lesson.findOne({ course: existing._id, section: firstSection._id }).sort({ order: 1 }).lean()
+            : null;
+
+          if (
+            firstLesson &&
+            (firstLesson.youtubeVideoId !== pv.youtubeVideoId ||
+              firstLesson.duration !== pv.duration ||
+              (firstLesson.sourceChannelName || '') !== pv.channelName ||
+              (firstLesson.sourceChannelUrl || '') !== pv.channelUrl)
+          ) {
+            await Lesson.updateOne(
+              { _id: firstLesson._id },
+              {
+                $set: {
+                  youtubeVideoId: pv.youtubeVideoId,
+                  duration: pv.duration,
+                  sourceChannelName: pv.channelName,
+                  sourceChannelUrl: pv.channelUrl,
+                },
+              }
+            );
+            await recalculateCourseStats(existing._id);
+            summary.updated += 1;
+            continue;
+          }
+        }
         summary.skipped += 1;
         continue;
       }
@@ -381,17 +453,21 @@ export async function seedBuiltInCourses({
 
         for (let lIdx = 0; lIdx < secData.lessons.length; lIdx += 1) {
           const lessonTitle = secData.lessons[lIdx];
+          const isFirstPreview = sIdx === 0 && lIdx === 0;
+          const pv = isFirstPreview ? demo.previewVideo : null;
           await Lesson.create({
             course: course._id,
             section: section._id,
             title: lessonTitle,
             description: '',
             videoProvider: 'youtube',
-            youtubeVideoId: 'REPLACE_ME',
-            duration: 600,
+            youtubeVideoId: pv ? pv.youtubeVideoId : 'REPLACE_ME',
+            sourceChannelName: pv ? pv.channelName : '',
+            sourceChannelUrl: pv ? pv.channelUrl : '',
+            duration: pv ? pv.duration : 600,
             startSeconds: 0,
             order: lIdx + 1,
-            isPreview: sIdx === 0 && lIdx === 0,
+            isPreview: isFirstPreview,
           });
         }
       }
