@@ -9,7 +9,7 @@ Learnify is a full-stack MERN online learning platform where students can discov
 ## Tech Stack
 
 - **Frontend:** React 18, Vite, Tailwind CSS, React Router v7, TanStack Query, React Hook Form + Zod, Axios, Sonner, Lucide Icons
-- **Backend:** Node.js, Express, MongoDB + Mongoose, JWT (HTTP-only cookies), Zod validation, Multer/Cloudinary (optional), Razorpay (optional, defaults to `mock` provider)
+- **Backend:** Node.js, Express, MongoDB + Mongoose, JWT (HTTP-only cookies), Zod validation, Cloudinary (optional), Razorpay (optional, defaults to `mock` provider)
 - **Testing:** Vitest, Supertest
 
 ---
@@ -87,6 +87,13 @@ npm run seed:courses
 
 # Optional: seed mock enrollments & payments for the demo student so dashboards show sample activity
 npm run seed:demo-activity
+
+# List all courses in the database (read-only)
+npm run list:courses
+
+# Preview legacy courses with no status (dry-run by default; pass --apply to set status="unpublished")
+node src/scripts/archiveLegacyCourses.js
+node src/scripts/archiveLegacyCourses.js --apply
 ```
 
 ### 4. Start development servers
@@ -101,8 +108,24 @@ cd client && npm run dev
 ---
 
 ## Demo Accounts & Payments
-- **Demo Accounts (Development Only):** Seeded by `npm run seed` (`Aarav Sharma (Student)`, `Priya Nair (Teacher)`, `Learnify Admin`), with credentials defined in `server/.env` and `client/.env.development`. In dev mode, `/login` provides **Dev Quick Fill** buttons to populate the form.
-- **Demo Payments:** `PAYMENT_PROVIDER=mock` is enabled by default. Paid demo courses use `/checkout/:courseId` (**"Demo payments only. No real money is charged."**).
+- **Demo Accounts (Development Only):** Seeded by `npm run seed` (`Aarav Sharma (Student)`, `Priya Nair (Teacher)`, `Learnify Admin`), with credentials defined in `server/.env` and `client/.env.development`. In development mode only (`import.meta.env.DEV`), `/login` shows **Dev Quick Fill** buttons to populate the form; both the box and dev credentials are excluded from production builds (`npm run build`).
+- **Demo Payments:** `PAYMENT_PROVIDER=mock` is enabled by default. Paid demo courses use `/checkout/:courseId` (**Demo payments only, no real money**).
+
+## Built-In Courses (`npm run seed:courses`)
+- **5 Free Curated YouTube Courses** (with full credit to the original YouTube creators):
+  1. HTML & CSS (`yt-html-css`)
+  2. JavaScript Basics (`yt-javascript-basics`)
+  3. Python for Beginners (AI-focused) (`yt-python-basics`)
+  4. SQL Basics (`yt-sql-basics`)
+  5. Figma Basics (`yt-figma-basics`)
+- **7 Paid Demo Courses** (`isDemo: true`, placeholder video lessons):
+  1. MERN Stack (₹999)
+  2. React Mastery (₹799)
+  3. Spring Boot for Beginners (₹1,199)
+  4. Machine Learning (₹1,499)
+  5. Data Analysis with Pandas (₹699)
+  6. Design Systems (₹899)
+  7. UX Research (₹499)
 
 ---
 
