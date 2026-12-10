@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { marketplaceService } from '@/services/marketplace.service';
 import { CourseCard } from '@/components/courses/CourseCard';
+import { formatCourseCount } from '@/utils/formatters';
 import { CourseCardSkeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Pagination } from '@/components/common/Pagination';
@@ -42,6 +43,7 @@ export function ExploreCoursesPage() {
 
   const courses = data?.courses || [];
   const meta = data?.meta || { page: 1, totalPages: 1, total: 0 };
+  const hasActiveFilters = Boolean(q || category || price || difficulty || minRating);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -50,7 +52,13 @@ export function ExploreCoursesPage() {
           <h1 className="text-3xl font-bold text-[#111827]">
             {q ? `Search results for "${q}"` : 'Explore Courses'}
           </h1>
-          <p className="mt-1 text-sm text-[#4B5563]">{meta.total} published courses available</p>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            {isLoading
+              ? 'Loading courses...'
+              : hasActiveFilters
+              ? `${formatCourseCount(meta.total)} found`
+              : `${formatCourseCount(meta.total)} available`}
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
