@@ -13,7 +13,7 @@ export function CategoriesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8">
       <div className="max-w-2xl">
         <h1 className="text-3xl font-bold text-[#111827]">Course Categories</h1>
         <p className="mt-2 text-sm text-[#4B5563]">

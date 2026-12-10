@@ -40,7 +40,7 @@ export function CourseDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] space-y-6 px-6 py-12 lg:px-8">
         <Skeleton className="h-10 w-2/3" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -102,7 +102,7 @@ export function CourseDetailsPage() {
     <div>
       {/* Dark Header Banner */}
       <section className="bg-[#111827] text-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-3 lg:px-8">
+        <div className="mx-auto grid max-w-[1440px] gap-8 px-6 py-12 lg:grid-cols-3 lg:px-8">
           <div className="space-y-4 lg:col-span-2">
             <div className="flex flex-wrap items-center gap-2">
               {course.category?.name && <Badge variant="primary">{course.category.name}</Badge>}
@@ -272,7 +272,7 @@ export function CourseDetailsPage() {
       </section>
 
       {/* Main Content */}
-      <section className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] space-y-12 px-6 py-12 lg:px-8">
         {course.learningObjectives?.length > 0 && (
           <div className="rounded-lg border border-[#E5E7EB] bg-white p-6">
             <h2 className="text-xl font-bold text-[#111827]">What you&apos;ll learn</h2>

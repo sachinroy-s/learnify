@@ -97,7 +97,7 @@ export function HomePage() {
     <div className="space-y-20 pb-20">
       {/* Hero Section */}
       <section className="border-b border-[#E5E7EB] bg-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-6 py-16 lg:grid-cols-12 lg:px-8 lg:py-20">
           <div className="space-y-6 lg:col-span-7">
             <Badge variant="primary">Learnify Online Learning Marketplace</Badge>
             <h1 className="text-4xl font-bold tracking-tight text-[#111827] sm:text-5xl">
@@ -198,7 +198,7 @@ export function HomePage() {
       </section>
 
       {/* Popular Categories */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
         <div className="flex items-end justify-between">
           <div>
             <h2 className="text-2xl font-bold text-[#111827]">Popular Categories</h2>
@@ -236,7 +236,7 @@ export function HomePage() {
       </section>
 
       {/* Trending Courses */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
         <div className="flex items-end justify-between">
           <div>
             <h2 className="text-2xl font-bold text-[#111827]">Trending Courses</h2>
@@ -278,7 +278,7 @@ export function HomePage() {
       </section>
 
       {/* How It Works */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
         <div>
           <h2 className="text-2xl font-bold text-[#111827]">How it works</h2>
           <p className="mt-1 text-sm text-[#4B5563]">Start learning in four simple steps</p>
@@ -301,7 +301,7 @@ export function HomePage() {
       </section>
 
       {/* Benefits of Learnify */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
         <h2 className="text-2xl font-bold text-[#111827]">Why Learn on Learnify</h2>
         <div className="mt-6 grid gap-6 sm:grid-cols-3">
           <div className="rounded-lg border border-[#E5E7EB] bg-white p-6 shadow-xs">
@@ -330,7 +330,7 @@ export function HomePage() {
 
       {/* Top Instructors */}
       {instructors.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
           <h2 className="text-2xl font-bold text-[#111827]">Top Teachers</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {instructors.map((inst) => (
@@ -357,7 +357,7 @@ export function HomePage() {
       )}
 
       {/* Testimonials */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
         <h2 className="text-2xl font-bold text-[#111827]">What Students Say</h2>
         <div className="mt-6 grid gap-6 sm:grid-cols-3">
           {TESTIMONIALS.map((item) => (
@@ -374,7 +374,7 @@ export function HomePage() {
 
       {/* Bottom CTA (hidden for teacher or admin) */}
       {canShowBecomeTeacherCta && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-[1440px] px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-[#E5E7EB] bg-white p-8 shadow-xs md:flex-row md:items-center">
             <div className="max-w-xl space-y-2">
               <div className="inline-flex items-center gap-2 text-sm font-medium text-[#2563EB]">

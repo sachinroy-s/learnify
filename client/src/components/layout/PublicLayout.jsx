@@ -114,7 +114,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFB]">
       <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Logo />
             <nav className="hidden items-center gap-5 text-sm font-medium text-[#4B5563] md:flex">
@@ -224,7 +224,7 @@ export function PublicLayout() {
       </main>
 
       <footer className="border-t border-[#E5E7EB] bg-white py-12">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+        <div className="mx-auto grid max-w-[1440px] gap-8 px-6 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
           <div className="space-y-3">
             <Logo size="sm" />
             <p className="text-sm text-[#4B5563]">
@@ -255,7 +255,7 @@ export function PublicLayout() {
             </ul>
           </div>
         </div>
-        <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-2 border-t border-[#E5E7EB] px-4 pt-6 text-xs text-[#6B7280] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto mt-10 flex max-w-[1440px] flex-col gap-2 border-t border-[#E5E7EB] px-6 pt-6 text-xs text-[#6B7280] sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <span>© {new Date().getFullYear()} Learnify. All rights reserved.</span>
           <span>
             Some courses are curated from free YouTube content with full credit to the original

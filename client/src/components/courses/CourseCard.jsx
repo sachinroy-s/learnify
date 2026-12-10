@@ -16,7 +16,7 @@ export function CourseCard({ course }) {
   return (
     <Link
       to={`/courses/${course.slug}`}
-      className="group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+      className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
       <div className="relative aspect-video w-full overflow-hidden bg-[#EFF6FF]">
         {course.thumbnail?.url && !imgError ? (

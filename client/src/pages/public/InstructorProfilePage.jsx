@@ -15,7 +15,7 @@ export function InstructorProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] space-y-6 px-6 py-12 lg:px-8">
         <Skeleton className="h-24 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -33,7 +33,7 @@ export function InstructorProfilePage() {
   const { instructor, courses, stats } = data;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] space-y-10 px-6 py-12 lg:px-8">
       <div className="rounded-xl border border-[#E5E7EB] bg-white p-8 shadow-xs">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#EFF6FF] text-2xl font-bold text-[#2563EB]">
