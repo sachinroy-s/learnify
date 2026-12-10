@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Check } from 'lucide-react';
 import { authService } from '@/services/auth.service';
 import { useAuth } from '@/features/auth/AuthContext';
 import { getDashboardPath } from '@/routes/ProtectedRoute';
@@ -15,48 +17,64 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-const devRoles = import.meta.env.DEV
-  ? [
-      {
-        label: 'Student',
-        role: 'student',
-        name: import.meta.env.VITE_DEV_STUDENT_NAME || '',
-        email: import.meta.env.VITE_DEV_STUDENT_EMAIL || '',
-        password: import.meta.env.VITE_DEV_STUDENT_PASSWORD || '',
-      },
-      {
-        label: 'Teacher',
-        role: 'teacher',
-        name: import.meta.env.VITE_DEV_TEACHER_NAME || '',
-        email: import.meta.env.VITE_DEV_TEACHER_EMAIL || '',
-        password: import.meta.env.VITE_DEV_TEACHER_PASSWORD || '',
-      },
-      {
-        label: 'Admin',
-        role: 'admin',
-        name: import.meta.env.VITE_DEV_ADMIN_NAME || '',
-        email: import.meta.env.VITE_DEV_ADMIN_EMAIL || '',
-        password: import.meta.env.VITE_DEV_ADMIN_PASSWORD || '',
-      },
-    ]
-  : [];
+export const ROLE_OPTIONS = [
+  { value: 'student', label: 'Student' },
+  { value: 'teacher', label: 'Teacher' },
+  { value: 'admin', label: 'Admin' },
+];
+
+export function RoleSelector({ value, onChange, disabled = false }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium text-[#111827]">Sign in as</p>
+      <div role="group" aria-label="Sign in as" className="grid grid-cols-3 gap-2">
+        {ROLE_OPTIONS.map((option) => {
+          const isSelected = value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={isSelected}
+              disabled={disabled}
+              onClick={() => onChange(option.value)}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ${
+                isSelected
+                  ? 'border-[#2563EB] bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
+                  : 'border-[#D1D5DB] bg-white text-[#374151] hover:border-[#9CA3AF] hover:bg-[#F9FAFB]'
+              }`}
+            >
+              {isSelected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const { setUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname;
+  const [selectedRole, setSelectedRole] = useState('student');
 
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(loginSchema) });
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const selectedRoleLabel =
+    ROLE_OPTIONS.find((item) => item.value === selectedRole)?.label || 'Student';
 
   const onSubmit = async (values) => {
     try {
-      const res = await authService.login(values);
+      const res = await authService.login({ ...values, role: selectedRole });
       const loggedInUser = res.data.user;
       setUser(loggedInUser);
       toast.success(`Welcome back, ${loggedInUser.name}`);
@@ -64,11 +82,6 @@ export function LoginPage() {
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to sign in');
     }
-  };
-
-  const handleQuickFill = (item) => {
-    setValue('email', item.email, { shouldValidate: true });
-    setValue('password', item.password, { shouldValidate: true });
   };
 
   return (
@@ -80,6 +93,12 @@ export function LoginPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <RoleSelector
+              value={selectedRole}
+              onChange={setSelectedRole}
+              disabled={isSubmitting}
+            />
+
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#111827]">Email</label>
               <Input
@@ -110,36 +129,9 @@ export function LoginPage() {
             </div>
 
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
-              Sign in
+              Sign in as {selectedRoleLabel}
             </Button>
           </form>
-
-          {import.meta.env.DEV && (
-            <div className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3.5">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
-                Dev Quick Fill
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {devRoles.map((item) => (
-                  <div key={item.role} className="flex flex-col items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-xs"
-                      disabled={isSubmitting || !item.email || !item.password}
-                      onClick={() => handleQuickFill(item)}
-                    >
-                      {item.label}
-                    </Button>
-                    <span className="text-center text-[11px] leading-tight text-[#6B7280]">
-                      {item.name}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           <p className="mt-5 text-center text-sm text-[#4B5563]">
             Don&apos;t have an account?{' '}

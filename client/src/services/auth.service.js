@@ -9,10 +9,6 @@ export const authService = {
     const { data } = await apiClient.post('/auth/login', payload);
     return data;
   },
-  async devLogin(role) {
-    const { data } = await apiClient.post('/auth/dev-login', { role });
-    return data;
-  },
   async logout() {
     const { data } = await apiClient.post('/auth/logout');
     return data;

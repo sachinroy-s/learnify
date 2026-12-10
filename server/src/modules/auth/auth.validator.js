@@ -22,12 +22,7 @@ export const loginSchema = {
   body: z.object({
     email: z.string().trim().email('Invalid email address').toLowerCase(),
     password: z.string().min(1, 'Password is required'),
-  }),
-};
-
-export const devLoginSchema = {
-  body: z.object({
-    role: z.enum(['student', 'teacher', 'admin']),
+    role: z.enum(['student', 'teacher', 'admin']).optional(),
   }),
 };
 

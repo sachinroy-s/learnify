@@ -74,8 +74,6 @@ Copy `server/.env.example` to `server/.env` and fill in your values (do not comm
 - `CLOUDINARY_*`, `RAZORPAY_*`, `SMTP_*`, `EMAIL_FROM` (optional)
 - `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD`, `DEV_TEACHER_EMAIL`, `DEV_TEACHER_PASSWORD`, `DEV_STUDENT_EMAIL`, `DEV_STUDENT_PASSWORD` (dev seeding only)
 
-For frontend dev quick-fill in development mode, configure `VITE_DEV_*` variables in `client/.env.development` (gitignored).
-
 ### 3. Seed accounts & courses
 Run from `server/`:
 ```bash
@@ -108,7 +106,7 @@ cd client && npm run dev
 ---
 
 ## Demo Accounts & Payments
-- **Demo Accounts (Development Only):** Seeded by `npm run seed` (`Aarav Sharma (Student)`, `Priya Nair (Teacher)`, `Learnify Admin`), with credentials defined in `server/.env` and `client/.env.development`. In development mode only (`import.meta.env.DEV`), `/login` shows **Dev Quick Fill** buttons to populate the form; both the box and dev credentials are excluded from production builds (`npm run build`).
+- **Demo Accounts:** Seeded by `npm run seed`, with emails and passwords stored in `server/.env` (never shown on the login page or included in the frontend bundle). On `/login`, select **Student**, **Teacher**, or **Admin** and enter the email and password.
 - **Demo Payments:** `PAYMENT_PROVIDER=mock` is enabled by default. Paid demo courses use `/checkout/:courseId` (**Demo payments only, no real money**).
 
 ## Built-In Courses (`npm run seed:courses`)

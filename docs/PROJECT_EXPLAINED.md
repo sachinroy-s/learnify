@@ -61,7 +61,7 @@ Learnify is an online learning website built with the MERN stack (MongoDB, Expre
 - **Role Checks in the Backend:** Every protected route checks the user's JWT and role (`student`, `teacher`, `admin`) on the server using `verifyJWT` and `requireRole(...)`. Hiding a button in React is never trusted on its own.
 - **Price Taken From the Database:** During enrollment and checkout, the frontend only sends `courseId`. The backend reads `price` and `discountPrice` from MongoDB to compute `effectivePrice`, so nobody can tamper with the price in browser DevTools.
 - **YouTube Key Only in `.env`:** `YOUTUBE_API_KEY` lives only in `server/.env` (which is gitignored). All YouTube API requests happen on the backend, so the key is never sent to the browser.
-- **Dev Quick Fill Only in Development:** The quick-fill buttons on `/login` read `VITE_DEV_*` variables from `client/.env.development` inside `if (import.meta.env.DEV)`. When you run `npm run build` for production, Vite strips out both the box and the credentials, and the backend disables `/api/v1/auth/dev-login` when `NODE_ENV=production`.
+- **Role Selector With Backend Verification:** On `/login`, users select **Student**, **Teacher**, or **Admin** and enter their email and password manually (no autofilled credentials or frontend secrets). After verifying the password, the backend checks that the account's role matches the selected role and returns `403` if it does not.
 
 ---
 
@@ -81,8 +81,8 @@ Learnify is an online learning website built with the MERN stack (MongoDB, Expre
    "MongoDB has a compound unique index on `(student, course)` in the `Enrollment` collection, and the confirm endpoint checks if the `Payment` is already marked `paid` before fulfilling it, making double-confirms idempotent."
 7. **How is authentication handled between React and Express?**
    "Express issues short-lived access and refresh JWTs in HTTP-only cookies. On the frontend, an Axios response interceptor catches `401` responses and automatically calls `/auth/refresh` before retrying the original request."
-8. **How do you keep development quick-login helpers out of production?**
-   "The quick-fill UI is wrapped in `import.meta.env.DEV` and reads from a gitignored `.env.development` file, so `vite build` removes it completely from `dist/`. On the backend, the dev-login route is not mounted when `NODE_ENV` is `production`."
+8. **How does the login role selector stay secure?**
+   "Selecting Student, Teacher, or Admin on `/login` does not grant access by itself. The frontend sends the selected role with the email and password, and after verifying the password, the backend checks that the user's database role matches and returns `403` if it doesn't—without revealing whether an email exists when the password is wrong."
 9. **What real bug did you hit during development and how did you fix it?**
    "Two good ones: first, MongoDB's text index defaulted `language_override` to the `language` field, which rejected courses in `'Tamil'`, so I updated the text index to use `language_override: 'textSearchLanguage'`. Second, legacy courses stored category names as strings instead of ObjectIds, which broke Mongoose `.populate('category')` on the admin page until I resolved categories safely in memory."
 10. **How did you test the backend and frontend?**

@@ -81,7 +81,7 @@ export async function registerUser({ name, email, password, role = 'student', he
   return { user: sanitizeUser(user), ...tokens };
 }
 
-export async function loginUser({ email, password }) {
+export async function loginUser({ email, password, role }) {
   const user = await User.findOne({ email }).select('+passwordHash');
   if (!user || !user.passwordHash) {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
@@ -94,6 +94,15 @@ export async function loginUser({ email, password }) {
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+  }
+
+  if (role && user.role !== role) {
+    const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
+    throw new AppError(
+      `This is not a ${roleLabel} account. Please choose the correct role.`,
+      403,
+      'ROLE_MISMATCH'
+    );
   }
 
   const tokens = await issueTokens(user);
@@ -117,33 +126,6 @@ export async function refreshSession(refreshToken) {
     throw new AppError('Refresh token revoked or invalid', 401, 'UNAUTHORIZED');
   }
 
-  if (user.isActive === false || user.accountStatus !== 'active') {
-    throw new AppError('Your account has been suspended', 403, 'ACCOUNT_SUSPENDED');
-  }
-
-  const tokens = await issueTokens(user);
-  return { user: sanitizeUser(user), ...tokens };
-}
-
-export async function devLoginByRole(role) {
-  if (env.NODE_ENV === 'production') {
-    throw new AppError('Dev login is disabled in production', 403, 'FORBIDDEN');
-  }
-
-  const emailMap = {
-    admin: env.DEV_ADMIN_EMAIL,
-    teacher: env.DEV_TEACHER_EMAIL,
-    student: env.DEV_STUDENT_EMAIL,
-  };
-  const email = emailMap[role];
-  if (!email) {
-    throw new AppError('Invalid dev role', 400, 'VALIDATION_ERROR');
-  }
-
-  const user = await User.findOne({ email });
-  if (!user) {
-    throw new AppError('Dev account not seeded yet. Run npm run seed.', 404, 'USER_NOT_FOUND');
-  }
   if (user.isActive === false || user.accountStatus !== 'active') {
     throw new AppError('Your account has been suspended', 403, 'ACCOUNT_SUSPENDED');
   }

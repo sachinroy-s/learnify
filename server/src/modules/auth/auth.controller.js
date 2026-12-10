@@ -44,15 +44,6 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
-export const devLogin = asyncHandler(async (req, res) => {
-  const { user, accessToken, refreshToken } = await authService.devLoginByRole(req.body.role);
-  setAuthCookies(res, accessToken, refreshToken);
-  return sendResponse(res, {
-    message: 'Dev login successful',
-    data: { user },
-  });
-});
-
 export const refresh = asyncHandler(async (req, res) => {
   const { user, accessToken, refreshToken } = await authService.refreshSession(
     req.cookies?.refreshToken

@@ -180,27 +180,76 @@ describe('Authentication & RBAC Endpoints', () => {
     expect(mockUsers[0].refreshTokenHash).toBeNull();
   });
 
-  it('supports dev-login in dev/test and blocks it in production', async () => {
+  it('allows login when selected role matches account role (student, teacher, admin) and returns 403 on role mismatch', async () => {
+    const passwordHash = await bcrypt.hash('Secret123!', 10);
     mockUsers.push(
       makeUserDoc({
-        _id: 'dev_teacher',
-        name: 'Priya Nair',
-        email: 'teacher@learnify.dev',
+        _id: 'role_student',
+        name: 'Student User',
+        email: 's-role@example.com',
+        passwordHash,
+        role: 'student',
+        accountStatus: 'active',
+        isActive: true,
+      }),
+      makeUserDoc({
+        _id: 'role_teacher',
+        name: 'Teacher User',
+        email: 't-role@example.com',
+        passwordHash,
         role: 'teacher',
+        accountStatus: 'active',
+        isActive: true,
+      }),
+      makeUserDoc({
+        _id: 'role_admin',
+        name: 'Admin User',
+        email: 'a-role@example.com',
+        passwordHash,
+        role: 'admin',
         accountStatus: 'active',
         isActive: true,
       })
     );
 
-    const devRes = await request(app).post('/api/v1/auth/dev-login').send({ role: 'teacher' });
-    expect(devRes.status).toBe(200);
-    expect(devRes.body.data.user.role).toBe('teacher');
+    const sOk = await request(app).post('/api/v1/auth/login').send({
+      email: 's-role@example.com',
+      password: 'Secret123!',
+      role: 'student',
+    });
+    expect(sOk.status).toBe(200);
+    expect(sOk.body.data.user.role).toBe('student');
 
-    const { env } = await import('../src/config/env.js');
-    const prev = env.NODE_ENV;
-    env.NODE_ENV = 'production';
-    const prodRes = await request(app).post('/api/v1/auth/dev-login').send({ role: 'teacher' });
-    env.NODE_ENV = prev;
-    expect(prodRes.status).toBe(403);
+    const tOk = await request(app).post('/api/v1/auth/login').send({
+      email: 't-role@example.com',
+      password: 'Secret123!',
+      role: 'teacher',
+    });
+    expect(tOk.status).toBe(200);
+    expect(tOk.body.data.user.role).toBe('teacher');
+
+    const aOk = await request(app).post('/api/v1/auth/login').send({
+      email: 'a-role@example.com',
+      password: 'Secret123!',
+      role: 'admin',
+    });
+    expect(aOk.status).toBe(200);
+    expect(aOk.body.data.user.role).toBe('admin');
+
+    const mismatch = await request(app).post('/api/v1/auth/login').send({
+      email: 's-role@example.com',
+      password: 'Secret123!',
+      role: 'teacher',
+    });
+    expect(mismatch.status).toBe(403);
+    expect(mismatch.body.message).toBe('This is not a Teacher account. Please choose the correct role.');
+
+    // Wrong password with mismatched role must still return generic 401 without leaking role/existence
+    const wrongPass = await request(app).post('/api/v1/auth/login').send({
+      email: 's-role@example.com',
+      password: 'WrongPassword!',
+      role: 'teacher',
+    });
+    expect(wrongPass.status).toBe(401);
   });
 });
