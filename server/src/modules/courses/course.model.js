@@ -30,6 +30,11 @@ const courseSchema = new mongoose.Schema(
       url: { type: String, default: '' },
       publicId: { type: String, default: '' },
     },
+    thumbnailAlt: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     instructor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

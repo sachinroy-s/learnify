@@ -379,11 +379,33 @@ export async function seedBuiltInCourses({
     }
   }
 
-  // 2. Seed 7 Paid Demo courses (idempotent by slug; updates preview lesson if changed)
+  // 2. Seed 7 Paid Demo courses (idempotent by slug; updates thumbnail & preview lesson if changed)
   for (const demo of demoCourses) {
+    const expectedThumbUrl = `/thumbnails/${demo.slug}.svg`;
+    const expectedThumbAlt = `${demo.title} course thumbnail`;
+
     try {
-      const existing = await Course.findOne({ slug: demo.slug }).select('_id').lean();
+      const existing = await Course.findOne({ slug: demo.slug })
+        .select('_id thumbnail thumbnailAlt')
+        .lean();
       if (existing) {
+        let courseUpdated = false;
+        if (
+          existing.thumbnail?.url !== expectedThumbUrl ||
+          (existing.thumbnailAlt || '') !== expectedThumbAlt
+        ) {
+          await Course.updateOne(
+            { _id: existing._id },
+            {
+              $set: {
+                thumbnail: { url: expectedThumbUrl, publicId: '' },
+                thumbnailAlt: expectedThumbAlt,
+              },
+            }
+          );
+          courseUpdated = true;
+        }
+
         const pv = demo.previewVideo;
         if (pv) {
           const firstSection = await Section.findOne({ course: existing._id }).sort({ order: 1 }).lean();
@@ -410,11 +432,14 @@ export async function seedBuiltInCourses({
               }
             );
             await recalculateCourseStats(existing._id);
-            summary.updated += 1;
-            continue;
+            courseUpdated = true;
           }
         }
-        summary.skipped += 1;
+        if (courseUpdated) {
+          summary.updated += 1;
+        } else {
+          summary.skipped += 1;
+        }
         continue;
       }
 
@@ -436,7 +461,8 @@ export async function seedBuiltInCourses({
         difficulty: demo.difficulty,
         learningObjectives: demo.learningObjectives,
         requirements: [],
-        thumbnail: PLACEHOLDER_THUMBNAIL,
+        thumbnail: { url: expectedThumbUrl, publicId: '' },
+        thumbnailAlt: expectedThumbAlt,
         status: 'published',
         isDemo: true,
         isExternal: false,

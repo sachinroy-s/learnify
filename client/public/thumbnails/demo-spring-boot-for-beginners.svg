@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-label="Spring Boot for Beginners course thumbnail">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14532D"/>
+      <stop offset="100%" stop-color="#65A30D"/>
+    </linearGradient>
+    <linearGradient id="scrim" x1="0%" y1="100%" x2="70%" y2="0%">
+      <stop offset="0%" stop-color="rgba(15,23,42,0.58)"/>
+      <stop offset="100%" stop-color="rgba(15,23,42,0)"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <circle cx="1060" cy="140" r="260" fill="rgba(255,255,255,0.06)"/>
+  <rect width="1280" height="720" fill="url(#scrim)"/>
+  
+        <g fill="none" stroke="#BEF264" stroke-width="10" stroke-linecap="round">
+          <path d="M 830 470 C 830 420, 1020 420, 1020 390 C 1020 360, 830 360, 830 330 C 830 300, 1020 300, 1020 270 C 1020 240, 830 240, 830 210 C 830 180, 1020 180, 1020 150"/>
+        </g>
+        <path d="M 1030 155 C 1115 110, 1175 160, 1140 245 C 1095 280, 1025 235, 1030 155 Z" fill="rgba(255,255,255,0.22)" stroke="#BEF264" stroke-width="3"/>
+        <line x1="1035" y1="230" x2="1125" y2="165" stroke="#BEF264" stroke-width="3" stroke-linecap="round"/>
+      
+  <rect x="72" y="64" width="209" height="42" rx="21" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+  <text x="176.5" y="91" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#FFFFFF">Web Development</text>
+  <text x="72" y="520" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#FFFFFF">Spring Boot</text>
+  <text x="72" y="584" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" fill="#FFFFFF">for Beginners</text>
+  <text x="72" y="652" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="rgba(255,255,255,0.88)">Intermediate</text>
+  <g transform="translate(1045, 622)">
+    <rect x="0" y="0" width="32" height="32" rx="8" fill="#2563EB"/>
+    <text x="16" y="23" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="800" fill="#FFFFFF">L</text>
+    <text x="44" y="24" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">Learnify</text>
+  </g>
+</svg>

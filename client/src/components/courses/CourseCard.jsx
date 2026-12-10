@@ -1,9 +1,15 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Clock, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { formatDuration, formatINR, formatLessonCount } from '@/utils/formatters';
 
 export function CourseCard({ course }) {
+  const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgError(false);
+  }, [course.thumbnail?.url]);
+
   const effectivePrice = course.effectivePrice ?? course.price;
   const hasDiscount = effectivePrice < course.price;
 
@@ -12,16 +18,17 @@ export function CourseCard({ course }) {
       to={`/courses/${course.slug}`}
       className="group flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
-      <div className="relative aspect-video w-full overflow-hidden bg-[#F3F4F6]">
-        {course.thumbnail?.url ? (
+      <div className="relative aspect-video w-full overflow-hidden bg-[#EFF6FF]">
+        {course.thumbnail?.url && !imgError ? (
           <img
             src={course.thumbnail.url}
-            alt={course.title}
+            alt={course.thumbnailAlt || course.title}
+            onError={() => setImgError(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             loading="lazy"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-[#6B7280]">
+          <div className="flex h-full w-full items-center justify-center bg-[#EFF6FF] text-[#2563EB]">
             <BookOpen className="h-8 w-8" />
           </div>
         )}

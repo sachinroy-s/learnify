@@ -11,6 +11,7 @@
     "seed:courses": "node src/scripts/seedCourses.js",
     "seed:demo-activity": "node src/scripts/seedDemoActivity.js",
     "list:courses": "node src/scripts/listCourses.js",
+    "gen:thumbnails": "node src/scripts/generateThumbnails.js",
     "test": "vitest run"
   },
   "dependencies": {

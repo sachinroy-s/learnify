@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock, ExternalLink, Globe, Heart, PlayCircle, Star, Users, X } from 'lucide-react';
+import { BookOpen, Check, Clock, ExternalLink, Globe, Heart, PlayCircle, Star, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { marketplaceService } from '@/services/marketplace.service';
 import { studentService } from '@/services/student.service';
@@ -20,11 +20,16 @@ export function CourseDetailsPage() {
   const { isAuthenticated, user } = useAuth();
   const [previewLesson, setPreviewLesson] = useState(null);
   const [enrolling, setEnrolling] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['course', slug],
     queryFn: () => marketplaceService.getCourseBySlug(slug),
   });
+
+  useEffect(() => {
+    setImgError(false);
+  }, [data?.course?.thumbnail?.url]);
 
   const courseId = data?.course?._id;
   const { data: enrollmentData } = useQuery({
@@ -168,12 +173,18 @@ export function CourseDetailsPage() {
 
           {/* Purchase / Enrollment Card */}
           <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 text-[#111827] shadow-lg">
-            {course.thumbnail?.url && (
+            {course.thumbnail?.url && !imgError ? (
               <img
                 src={course.thumbnail.url}
-                alt={course.title}
+                alt={course.thumbnailAlt || course.title}
+                onError={() => setImgError(true)}
+                loading="lazy"
                 className="aspect-video w-full rounded-md object-cover"
               />
+            ) : (
+              <div className="flex aspect-video w-full items-center justify-center rounded-md bg-[#EFF6FF] text-[#2563EB]">
+                <BookOpen className="h-10 w-10" />
+              </div>
             )}
             <div className="mt-4 flex items-baseline gap-2.5">
               <span className="font-mono text-3xl font-bold">{formatINR(effectivePrice)}</span>
