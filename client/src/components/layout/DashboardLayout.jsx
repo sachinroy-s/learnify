@@ -50,11 +50,6 @@ export function DashboardLayout({ title, navItems = [] }) {
             );
           })}
         </nav>
-        <div className="border-t border-[#E5E7EB] p-4">
-          <Link to="/" className="block text-xs font-medium text-[#4B5563] hover:text-[#111827]">
-            ← Back to Marketplace
-          </Link>
-        </div>
       </aside>
 
       {/* Mobile Drawer */}

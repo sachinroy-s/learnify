@@ -2,7 +2,8 @@
   "_comment": "Replace url ('PASTE_YOUTUBE_LINK_HERE') with a real YouTube playlist or video URL, then run `npm run seed:courses` in server/.",
   "courses": [
     {
-      "title": "HTML & CSS",
+      "slug": "yt-html-css",
+      "title": "HTML Full Course",
       "url": "https://youtu.be/kUMe1FH4CHE",
       "category": "web-development",
       "difficulty": "beginner",
