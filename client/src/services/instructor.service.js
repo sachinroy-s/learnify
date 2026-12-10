@@ -25,6 +25,10 @@ export const instructorService = {
     const { data } = await apiClient.post('/courses', payload);
     return data.data.course;
   },
+  async importYouTubeCourse(payload) {
+    const { data } = await apiClient.post('/courses/instructor/import-youtube', payload);
+    return data.data.course;
+  },
   async updateCourse(courseId, payload) {
     const { data } = await apiClient.patch(`/courses/${courseId}`, payload);
     return data.data.course;

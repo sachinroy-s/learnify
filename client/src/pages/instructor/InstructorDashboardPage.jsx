@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, IndianRupee, Plus, Users } from 'lucide-react';
+import { BookOpen, IndianRupee, Plus, Users, Youtube } from 'lucide-react';
 import { instructorService } from '@/services/instructor.service';
 import { formatINR } from '@/utils/formatters';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ImportYouTubeModal } from '@/components/courses/ImportYouTubeModal';
 
 const STATUS_BADGE = {
   draft: 'default',
@@ -19,6 +21,7 @@ const STATUS_BADGE = {
 };
 
 export function InstructorDashboardPage() {
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const { data, isLoading, isError } = useQuery({
     queryKey: ['instructor', 'dashboard'],
     queryFn: instructorService.getDashboard,
@@ -56,12 +59,19 @@ export function InstructorDashboardPage() {
           <h2 className="text-2xl font-bold text-[#111827]">Instructor Overview</h2>
           <p className="text-sm text-[#4B5563]">Manage your courses, curriculum, and student reach.</p>
         </div>
-        <Link to="/instructor/courses/new">
-          <Button>
-            <Plus className="h-4 w-4" /> Create New Course
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" onClick={() => setImportModalOpen(true)}>
+            <Youtube className="h-4 w-4" /> Import from YouTube
           </Button>
-        </Link>
+          <Link to="/instructor/courses/new">
+            <Button>
+              <Plus className="h-4 w-4" /> Create New Course
+            </Button>
+          </Link>
+        </div>
       </div>
+
+      <ImportYouTubeModal isOpen={importModalOpen} onClose={() => setImportModalOpen(false)} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-5 shadow-xs">
