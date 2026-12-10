@@ -11,6 +11,7 @@ import { Review } from '../reviews/review.model.js';
 import { recalculateCourseRating } from '../reviews/review.service.js';
 import { Section } from '../sections/section.model.js';
 import { User } from '../users/user.model.js';
+import { withEffectivePrice } from '../../utils/pricing.js';
 import { AuditLog } from './auditLog.model.js';
 
 async function recordAudit({ actorId, action, targetType, targetId, metadata = {}, ipAddress = '' }) {
@@ -314,7 +315,7 @@ export async function getAdminCoursePreview(courseId) {
   }
 
   return {
-    course,
+    course: withEffectivePrice(course),
     curriculum: sections.map((s) => ({
       ...s,
       lessons: lessonsBySection.get(s._id.toString()) || [],

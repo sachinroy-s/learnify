@@ -367,6 +367,25 @@ export function CourseDetailsPage() {
                 </div>
               )}
             </div>
+            {(previewLesson.sourceChannelName || (course?.isExternal && course?.sourceChannelName)) && (
+              <div className="border-t border-gray-800 px-5 py-2.5 text-xs text-gray-300">
+                Video content by{' '}
+                {(previewLesson.sourceChannelUrl || course?.sourceChannelUrl) ? (
+                  <a
+                    href={previewLesson.sourceChannelUrl || course?.sourceChannelUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-blue-400 hover:underline"
+                  >
+                    {previewLesson.sourceChannelName || course?.sourceChannelName}
+                  </a>
+                ) : (
+                  <span className="font-medium text-white">
+                    {previewLesson.sourceChannelName || course?.sourceChannelName}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

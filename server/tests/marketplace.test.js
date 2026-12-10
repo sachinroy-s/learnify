@@ -23,6 +23,8 @@ const mockLessons = [
     order: 0,
     isPreview: true,
     videoUrl: 'https://cdn.example.com/preview.mp4',
+    sourceChannelName: 'Preview Channel',
+    sourceChannelUrl: 'https://www.youtube.com/@previewchannel',
   },
   {
     _id: 'les_2',
@@ -35,6 +37,8 @@ const mockLessons = [
     videoUrl: 'https://cdn.example.com/secret-paid.mp4',
     videoProvider: 'youtube',
     youtubeVideoId: 'secret_yt_123',
+    sourceChannelName: 'Secret Channel',
+    sourceChannelUrl: 'https://www.youtube.com/@secretchannel',
   },
 ];
 
@@ -118,14 +122,18 @@ describe('Public Marketplace Endpoints', () => {
     expect(res.body.meta.total).toBe(1);
   });
 
-  it('GET /api/v1/courses/:slug strips paid videoUrl while keeping previewVideoUrl', async () => {
+  it('GET /api/v1/courses/:slug strips paid videoUrl while keeping previewVideoUrl and preview channel credit', async () => {
     const res = await request(app).get('/api/v1/courses/mern-stack-mastery');
     expect(res.status).toBe(200);
     const lessons = res.body.data.curriculum[0].lessons;
     expect(lessons[0].previewVideoUrl).toBe('https://cdn.example.com/preview.mp4');
+    expect(lessons[0].sourceChannelName).toBe('Preview Channel');
+    expect(lessons[0].sourceChannelUrl).toBe('https://www.youtube.com/@previewchannel');
     expect(lessons[1].previewVideoUrl).toBeUndefined();
     expect(lessons[1].videoUrl).toBeUndefined();
     expect(lessons[1].youtubeVideoId).toBeUndefined();
+    expect(lessons[1].sourceChannelName).toBeUndefined();
+    expect(lessons[1].sourceChannelUrl).toBeUndefined();
   });
 
   it('POST /api/v1/contact validates and accepts contact messages', async () => {

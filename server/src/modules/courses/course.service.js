@@ -147,7 +147,7 @@ export async function getPublishedCourseBySlug(slug) {
   const [sections, lessons, reviews] = await Promise.all([
     Section.find({ course: course._id }).sort({ order: 1 }).lean(),
     Lesson.find({ course: course._id })
-      .select('section title description duration order isPreview videoUrl videoProvider youtubeVideoId startSeconds endSeconds')
+      .select('section title description duration order isPreview videoUrl videoProvider youtubeVideoId startSeconds endSeconds sourceChannelName sourceChannelUrl')
       .sort({ order: 1 })
       .lean(),
     Review.find({ course: course._id })
@@ -175,6 +175,8 @@ export async function getPublishedCourseBySlug(slug) {
             youtubeVideoId: lesson.youtubeVideoId,
             startSeconds: lesson.startSeconds || 0,
             endSeconds: lesson.endSeconds,
+            sourceChannelName: lesson.sourceChannelName || '',
+            sourceChannelUrl: lesson.sourceChannelUrl || '',
           }
         : {}),
     };
@@ -206,10 +208,11 @@ export async function getPublishedCourseById(courseId) {
 
 
 export async function listInstructorCourses(instructorId) {
-  return Course.find({ instructor: instructorId })
+  const courses = await Course.find({ instructor: instructorId })
     .populate('category', 'name slug')
     .sort({ updatedAt: -1 })
     .lean();
+  return courses.map(withEffectivePrice);
 }
 
 export async function getInstructorCourseDetails(courseId, user) {

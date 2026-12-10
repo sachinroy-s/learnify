@@ -85,7 +85,7 @@ export function InstructorCoursesPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-[#4B5563]">{course.category?.name || '—'}</td>
-                  <td className="px-4 py-3 font-mono">{formatINR(course.price)}</td>
+                  <td className="px-4 py-3 font-mono">{formatINR(course.effectivePrice ?? course.price)}</td>
                   <td className="px-4 py-3">
                     <Badge variant={STATUS_BADGE[course.status] || 'default'}>
                       {course.status.replace('_', ' ')}

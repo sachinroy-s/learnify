@@ -190,7 +190,7 @@ export function AdminCoursesPage() {
                 </h3>
                 {previewData?.course && (
                   <p className="text-xs text-[#4B5563]">
-                    {previewData.course.category?.name} · {formatINR(previewData.course.price)} ·{' '}
+                    {previewData.course.category?.name} · {formatINR(previewData.course.effectivePrice ?? previewData.course.price)} ·{' '}
                     {previewData.course.difficulty}
                   </p>
                 )}
