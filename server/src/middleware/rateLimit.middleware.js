@@ -54,3 +54,17 @@ export const youtubeImportDailyLimiter = rateLimit({
     code: 'YOUTUBE_IMPORT_DAILY_LIMIT',
   },
 });
+
+export const pdfDownloadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  keyGenerator: userKeyGenerator,
+  validate: false,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many document downloads, please wait a minute.',
+    code: 'PDF_DOWNLOAD_RATE_LIMITED',
+  },
+});

@@ -32,4 +32,10 @@ export const paymentService = {
     const { data } = await apiClient.get('/payments/my-payments');
     return data.data.payments;
   },
+  async downloadReceiptPdf(id) {
+    const response = await apiClient.get(`/payments/${id}/receipt`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };

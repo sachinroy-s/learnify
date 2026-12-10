@@ -30,6 +30,7 @@ import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
+import { CertificateVerifyPage } from '@/pages/public/CertificateVerifyPage';
 import { ApplyInstructorPage } from '@/pages/instructor/ApplyInstructorPage';
 import { InstructorDashboardPage } from '@/pages/instructor/InstructorDashboardPage';
 import { InstructorCoursesPage } from '@/pages/instructor/InstructorCoursesPage';
@@ -106,6 +107,7 @@ export function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/verify/:certificateNumber" element={<CertificateVerifyPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/teach" element={<ApplyInstructorPage />} />
           <Route element={<RoleRoute allowedRoles={['student']} />}>

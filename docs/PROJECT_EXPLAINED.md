@@ -90,6 +90,12 @@ Learnify is an online learning website built with the MERN stack (MongoDB, Expre
 
 ---
 
+## 9. Certificates & Demo Receipts
+- **Certificates:** When a student completes 100% of a course, Learnify issues a certificate (`LRN-...`). On `/student/certificates`, students can preview the certificate in HTML, copy the public verification link, or download a landscape A4 PDF (`GET /api/v1/certificates/:id/download`) containing a QR code pointing to `/verify/:certificateNumber`. The public verify page shows only the student's name, course title, and issue date (never their email).
+- **Payment Receipts:** For paid demo checkouts, students can download a portrait A4 receipt PDF (`GET /api/v1/payments/:id/receipt`) from `/student/payments`. It uses the exact `amount` stored on the `Payment` record and carries the disclaimer: *"Demo receipt. Test payment, no real money was charged. Not a tax invoice."*
+
+---
+
 ## 8. 5 Honest Limitations & How I Would Improve Them
 
 1. **Payments are mocked (`PAYMENT_PROVIDER=mock`):**

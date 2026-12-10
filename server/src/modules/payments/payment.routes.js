@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireRole, verifyJWT } from '../../middleware/auth.middleware.js';
+import { pdfDownloadLimiter } from '../../middleware/rateLimit.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as paymentController from './payment.controller.js';
 
@@ -33,5 +34,11 @@ router.post(
   paymentController.verifyPayment
 );
 router.get('/my-payments', paymentController.getMyPayments);
+router.get(
+  '/:id/receipt',
+  requireRole('student', 'admin'),
+  pdfDownloadLimiter,
+  paymentController.downloadReceipt
+);
 
 export default router;

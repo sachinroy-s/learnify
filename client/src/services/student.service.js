@@ -60,6 +60,16 @@ export const studentService = {
     const { data } = await apiClient.get('/certificates/my');
     return data.data.certificates;
   },
+  async downloadCertificatePdf(id) {
+    const response = await apiClient.get(`/certificates/${id}/download`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+  async verifyCertificate(certificateNumber) {
+    const { data } = await apiClient.get(`/certificates/verify/${encodeURIComponent(certificateNumber)}`);
+    return data.data.certificate;
+  },
   async updateProfile(payload) {
     const { data } = await apiClient.patch('/users/profile', payload);
     return data.data.user;

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
 import { getRazorpay, isRazorpayConfigured } from '../../config/razorpay.js';
 import { AppError } from '../../middleware/error.middleware.js';
@@ -222,4 +223,51 @@ export async function listStudentPayments(studentId) {
     .populate('course', 'title slug thumbnail')
     .sort({ createdAt: -1 })
     .lean();
+}
+
+export async function getReceiptPdfForPayment(paymentId, requestingUser) {
+  if (!mongoose.Types.ObjectId.isValid(paymentId)) {
+    throw new AppError('Invalid payment ID', 400, 'INVALID_ID');
+  }
+
+  const payment = await Payment.findById(paymentId)
+    .populate('student', 'name email')
+    .populate('course', 'title slug')
+    .lean();
+
+  if (!payment) {
+    throw new AppError('Payment not found', 404, 'PAYMENT_NOT_FOUND');
+  }
+
+  const ownerId = payment.student?._id?.toString() || payment.student?.toString();
+  if (requestingUser.role !== 'admin' && ownerId !== requestingUser._id.toString()) {
+    throw new AppError('You do not have permission to download this receipt', 403, 'FORBIDDEN');
+  }
+
+  if (payment.paymentStatus !== 'paid') {
+    throw new AppError('Receipt is only available for paid payments', 400, 'PAYMENT_NOT_PAID');
+  }
+
+  const receiptNumber = `RCP-${payment._id.toString().slice(-8).toUpperCase()}`;
+  const paymentMethod =
+    payment.provider === 'mock'
+      ? 'Demo / test payment'
+      : payment.provider === 'razorpay'
+      ? 'Razorpay (test mode)'
+      : 'Free enrollment';
+
+  const { generateReceiptPdf } = await import('../../services/pdfService.js');
+  const pdfBuffer = await generateReceiptPdf({
+    receiptNumber,
+    paymentDate: payment.createdAt,
+    studentName: payment.student?.name || 'Learner',
+    studentEmail: payment.student?.email || '',
+    courseTitle: payment.course?.title || 'Course',
+    amount: payment.amount,
+    paymentMethod,
+    status: payment.paymentStatus,
+    orderId: payment.providerOrderId || '',
+  });
+
+  return { pdfBuffer, receiptNumber };
 }

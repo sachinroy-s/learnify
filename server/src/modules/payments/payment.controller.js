@@ -49,3 +49,16 @@ export const getMyPayments = asyncHandler(async (req, res) => {
   const payments = await paymentService.listStudentPayments(req.user._id);
   return sendResponse(res, { message: 'Payment history fetched', data: { payments } });
 });
+
+export const downloadReceipt = asyncHandler(async (req, res) => {
+  const { pdfBuffer, receiptNumber } = await paymentService.getReceiptPdfForPayment(
+    req.params.id,
+    req.user
+  );
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="Learnify-Receipt-${receiptNumber}.pdf"`
+  );
+  return res.status(200).send(pdfBuffer);
+});
