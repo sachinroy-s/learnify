@@ -26,6 +26,15 @@ export const updatePosition = asyncHandler(async (req, res) => {
   return sendResponse(res, { message: 'Watch position saved', data: { progress } });
 });
 
+export const reachedEnd = asyncHandler(async (req, res) => {
+  const data = await progressService.markLessonReachedEnd(
+    req.user._id,
+    req.params.courseId,
+    req.params.lessonId
+  );
+  return sendResponse(res, { message: 'Lesson end recorded', data });
+});
+
 export const completeLesson = asyncHandler(async (req, res) => {
   const data = await progressService.toggleLessonCompletion(
     req.user._id,

@@ -28,6 +28,10 @@ export const studentService = {
     });
     return data.data.progress;
   },
+  async markLessonReachedEnd(courseId, lessonId) {
+    const { data } = await apiClient.post(`/progress/${courseId}/lessons/${lessonId}/reached-end`);
+    return data.data;
+  },
   async toggleCompleteLesson(courseId, lessonId) {
     const { data } = await apiClient.post(`/progress/${courseId}/complete-lesson`, { lessonId });
     return data.data;

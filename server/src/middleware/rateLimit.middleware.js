@@ -68,3 +68,17 @@ export const pdfDownloadLimiter = rateLimit({
     code: 'PDF_DOWNLOAD_RATE_LIMITED',
   },
 });
+
+export const lessonProgressLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  keyGenerator: userKeyGenerator,
+  validate: false,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many progress updates, please wait a moment.',
+    code: 'PROGRESS_RATE_LIMITED',
+  },
+});

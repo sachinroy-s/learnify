@@ -131,6 +131,6 @@ cd client && npm run dev
 - Role-based access control (`student`, `teacher`, `admin`) enforced on backend routes and frontend route guards.
 - Public Home page with live platform stats (`GET /api/v1/stats/public`), Popular Categories, Trending Courses, How It Works, and Explore/Search filtering by `effectivePrice` (All / Free / Paid), category, difficulty, rating, and sort order.
 - YouTube course importer (`POST /api/v1/courses/instructor/import-youtube`) with playlist & chapter parsing and `youtube-nocookie.com` embedded playback.
-- Protected lesson playback (`/api/v1/lessons/:lessonId/play`), progress tracking, notes, reviews, and certificates.
+- Protected lesson playback (`/api/v1/lessons/:lessonId/play`), progress tracking (a lesson completes when the video reaches the end; the student may skip ahead), notes, reviews (unlocked at 25% completion), and certificates (issued at 100%).
 - Server-generated Certificate PDFs (`GET /api/v1/certificates/:id/download`) with QR verification (`/verify/:certificateNumber`) and Demo Payment Receipt PDFs (`GET /api/v1/payments/:id/receipt`, clearly marked as demo/test receipts and not tax invoices).
 - Admin moderation console (courses, users, categories, reviews, instructor applications, audit logs) and Teacher studio with per-course earnings aggregation.

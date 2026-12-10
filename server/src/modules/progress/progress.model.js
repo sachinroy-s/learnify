@@ -18,6 +18,12 @@ const progressSchema = new mongoose.Schema(
         ref: 'Lesson',
       },
     ],
+    reachedEndLessons: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Lesson',
+      },
+    ],
     lastAccessedLesson: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Lesson',

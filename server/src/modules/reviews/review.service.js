@@ -3,6 +3,7 @@ import { AppError } from '../../middleware/error.middleware.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
 import { Course } from '../courses/course.model.js';
 import { Enrollment } from '../enrollments/enrollment.model.js';
+import { Progress } from '../progress/progress.model.js';
 import { Review } from './review.model.js';
 
 export async function listCourseReviews(courseId, query = {}) {
@@ -42,6 +43,16 @@ export async function upsertCourseReview(studentId, courseId, { rating, comment 
 
   if (!enrollment) {
     throw new AppError('Only enrolled students can review this course', 403, 'NOT_ENROLLED');
+  }
+
+  const progress = await Progress.findOne({ student: studentId, course: courseId }).lean();
+  const completionPct = progress?.completionPercentage ?? enrollment.progress ?? 0;
+  if (completionPct < 25) {
+    throw new AppError(
+      'Complete at least 25% of the course to leave a review',
+      400,
+      'REVIEW_LOCKED'
+    );
   }
 
   const review = await Review.findOneAndUpdate(

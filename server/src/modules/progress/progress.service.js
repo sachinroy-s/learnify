@@ -44,6 +44,7 @@ export async function getCourseLearningState(studentId, courseId) {
     curriculum: sections.map((s) => ({ ...s, lessons: lessonsBySection.get(s._id.toString()) || [] })),
     progress: progress || {
       completedLessons: [],
+      reachedEndLessons: [],
       lastAccessedLesson: lessons[0]?._id || null,
       lastWatchedPosition: 0,
       completionPercentage: 0,
@@ -66,23 +67,69 @@ export async function updateWatchPosition(studentId, courseId, { lessonId, posit
   );
 }
 
+function isPlaceholderLesson(lesson) {
+  if (!lesson) return true;
+  if (lesson.videoProvider === 'youtube') {
+    return !lesson.youtubeVideoId || lesson.youtubeVideoId === 'REPLACE_ME';
+  }
+  return !lesson.videoUrl;
+}
+
+export async function markLessonReachedEnd(studentId, courseId, lessonId) {
+  await assertEnrolled(studentId, courseId);
+
+  const lesson = await Lesson.findOne({ _id: lessonId, course: courseId }).lean();
+  if (!lesson) throw new AppError('Lesson not found in this course', 404, 'LESSON_NOT_FOUND');
+
+  if (isPlaceholderLesson(lesson)) {
+    throw new AppError(
+      'Video coming soon, this lesson cannot be completed yet',
+      400,
+      'PLACEHOLDER_LESSON'
+    );
+  }
+
+  const progress = await Progress.findOneAndUpdate(
+    { student: studentId, course: courseId },
+    { $addToSet: { reachedEndLessons: lesson._id } },
+    { upsert: true, new: true }
+  );
+
+  return { progress };
+}
+
 export async function toggleLessonCompletion(studentId, courseId, lessonId) {
   await assertEnrolled(studentId, courseId);
 
   const lesson = await Lesson.findOne({ _id: lessonId, course: courseId }).lean();
   if (!lesson) throw new AppError('Lesson not found in this course', 404, 'LESSON_NOT_FOUND');
 
+  if (isPlaceholderLesson(lesson)) {
+    throw new AppError(
+      'Video coming soon, this lesson cannot be completed yet',
+      400,
+      'PLACEHOLDER_LESSON'
+    );
+  }
+
   let progress = await Progress.findOne({ student: studentId, course: courseId });
   if (!progress) {
-    progress = await Progress.create({ student: studentId, course: courseId, completedLessons: [] });
+    progress = await Progress.create({
+      student: studentId,
+      course: courseId,
+      completedLessons: [],
+      reachedEndLessons: [],
+    });
   }
 
   const alreadyCompleted = progress.completedLessons.some((id) => id.toString() === lessonId.toString());
-  if (alreadyCompleted) {
-    progress.completedLessons = progress.completedLessons.filter(
-      (id) => id.toString() !== lessonId.toString()
+  if (!alreadyCompleted) {
+    const hasReachedEnd = (progress.reachedEndLessons || []).some(
+      (id) => id.toString() === lessonId.toString()
     );
-  } else {
+    if (!hasReachedEnd) {
+      throw new AppError('Finish the video first', 400, 'VIDEO_NOT_FINISHED');
+    }
     progress.completedLessons.push(lessonId);
   }
 

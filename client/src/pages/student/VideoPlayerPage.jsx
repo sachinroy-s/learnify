@@ -1,17 +1,42 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Circle, FileDown, Star } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Circle, FileDown, Lock, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { studentService } from '@/services/student.service';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 
+function loadYouTubeIframeApi() {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (window.__learnifyYtPromise) return window.__learnifyYtPromise;
+
+  window.__learnifyYtPromise = new Promise((resolve) => {
+    const existingScript = document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === 'function') prevReady();
+      resolve(window.YT);
+    };
+    if (!existingScript) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      document.head.appendChild(tag);
+    }
+  });
+  return window.__learnifyYtPromise;
+}
+
 export function VideoPlayerPage() {
   const { courseId } = useParams();
   const queryClient = useQueryClient();
   const videoRef = useRef(null);
+  const ytPlayerRef = useRef(null);
+  const reachedEndTriggeredRef = useRef(null);
   const [activeLessonId, setActiveLessonId] = useState(null);
+  const [localReachedIds, setLocalReachedIds] = useState(() => new Set());
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
 
@@ -48,6 +73,137 @@ export function VideoPlayerPage() {
     }
   }, [playableLesson, activeLessonId, data]);
 
+  const completedIds = useMemo(
+    () => new Set((data?.progress?.completedLessons || []).map(String)),
+    [data]
+  );
+
+  const serverReachedIds = useMemo(
+    () => new Set((data?.progress?.reachedEndLessons || []).map(String)),
+    [data]
+  );
+
+  const isCompleted = completedIds.has(String(activeLessonId));
+
+  const isPlaceholder = useMemo(() => {
+    if (!playableLesson) return false;
+    if (playableLesson.videoProvider === 'youtube') {
+      return !playableLesson.youtubeVideoId || playableLesson.youtubeVideoId === 'REPLACE_ME';
+    }
+    return !playableLesson.playbackUrl;
+  }, [playableLesson]);
+
+  const hasReachedEnd =
+    isCompleted ||
+    serverReachedIds.has(String(activeLessonId)) ||
+    localReachedIds.has(String(activeLessonId));
+
+  const handleVideoReachedEnd = useCallback(async () => {
+    if (!activeLessonId || isPlaceholder) return;
+    const lessonKey = String(activeLessonId);
+    if (reachedEndTriggeredRef.current === lessonKey) return;
+    reachedEndTriggeredRef.current = lessonKey;
+
+    setLocalReachedIds((prev) => {
+      const next = new Set(prev);
+      next.add(lessonKey);
+      return next;
+    });
+
+    try {
+      await studentService.markLessonReachedEnd(courseId, activeLessonId);
+      if (!completedIds.has(lessonKey)) {
+        const res = await studentService.toggleCompleteLesson(courseId, activeLessonId);
+        if (res.certificate) {
+          toast.success(`100% completed! Certificate issued: ${res.certificate.certificateNumber}`);
+        } else {
+          toast.success('Lesson completed!');
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: ['learning', courseId] });
+    } catch (err) {
+      reachedEndTriggeredRef.current = null;
+      toast.error(err.response?.data?.message || 'Unable to update progress');
+    }
+  }, [activeLessonId, isPlaceholder, courseId, completedIds, queryClient]);
+
+  // Reset per-lesson trigger when switching lessons
+  useEffect(() => {
+    reachedEndTriggeredRef.current = null;
+  }, [activeLessonId]);
+
+  // YouTube IFrame Player API integration for end detection
+  useEffect(() => {
+    if (
+      !playableLesson ||
+      playableLesson.videoProvider !== 'youtube' ||
+      !playableLesson.youtubeVideoId ||
+      playableLesson.youtubeVideoId === 'REPLACE_ME'
+    ) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    let pollInterval = null;
+    const iframeId = `yt-player-${playableLesson._id}`;
+
+    loadYouTubeIframeApi().then((YT) => {
+      if (cancelled || !YT?.Player) return;
+      const el = document.getElementById(iframeId);
+      if (!el) return;
+
+      const checkNearEnd = (player) => {
+        try {
+          const current = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
+          const endSec = Number(playableLesson.endSeconds || 0);
+          if (endSec > 0) {
+            if (current >= Math.max(0, endSec - 2)) {
+              handleVideoReachedEnd();
+            }
+            return;
+          }
+          const duration = typeof player.getDuration === 'function' ? player.getDuration() : 0;
+          if (duration > 2 && current >= duration - 2) {
+            handleVideoReachedEnd();
+          }
+        } catch {
+          // Ignore transient player state reads
+        }
+      };
+
+      const player = new YT.Player(iframeId, {
+        events: {
+          onStateChange: (event) => {
+            if (event.data === 0) {
+              handleVideoReachedEnd();
+            } else if (event.data === 1) {
+              if (!pollInterval) {
+                pollInterval = window.setInterval(() => checkNearEnd(player), 1000);
+              }
+            } else if (pollInterval) {
+              window.clearInterval(pollInterval);
+              pollInterval = null;
+            }
+          },
+        },
+      });
+      ytPlayerRef.current = player;
+    });
+
+    return () => {
+      cancelled = true;
+      if (pollInterval) window.clearInterval(pollInterval);
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.destroy === 'function') {
+        try {
+          ytPlayerRef.current.destroy();
+        } catch {
+          // Ignore destroy errors on unmount
+        }
+      }
+      ytPlayerRef.current = null;
+    };
+  }, [playableLesson, handleVideoReachedEnd]);
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-7xl p-6">
@@ -77,22 +233,22 @@ export function VideoPlayerPage() {
 
   const course = data?.course;
   const curriculum = data?.curriculum || [];
-  const completedIds = new Set((data?.progress?.completedLessons || []).map(String));
   const pct = data?.progress?.completionPercentage || 0;
+  const canRateCourse = pct >= 25;
 
   const currentIdx = flatLessons.findIndex((l) => l._id === activeLessonId);
   const prevLesson = currentIdx > 0 ? flatLessons[currentIdx - 1] : null;
   const nextLesson = currentIdx >= 0 && currentIdx < flatLessons.length - 1 ? flatLessons[currentIdx + 1] : null;
 
-  const handleToggleComplete = async () => {
-    if (!activeLessonId) return;
+  const handleMarkCompletedClick = async () => {
+    if (!activeLessonId || isPlaceholder || !hasReachedEnd || isCompleted) return;
     try {
       const res = await studentService.toggleCompleteLesson(courseId, activeLessonId);
       queryClient.invalidateQueries({ queryKey: ['learning', courseId] });
       if (res.certificate) {
         toast.success(`100% completed! Certificate issued: ${res.certificate.certificateNumber}`);
       } else {
-        toast.success('Progress updated');
+        toast.success('Lesson completed!');
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to update progress');
@@ -106,6 +262,7 @@ export function VideoPlayerPage() {
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+    if (!canRateCourse) return;
     try {
       await studentService.submitReview(courseId, { rating, comment });
       toast.success('Thank you for your review!');
@@ -115,8 +272,6 @@ export function VideoPlayerPage() {
       toast.error(err.response?.data?.message || 'Unable to submit review');
     }
   };
-
-  const isCompleted = completedIds.has(String(activeLessonId));
 
   return (
     <div className="min-h-screen bg-[#FAFAFB]">
@@ -141,8 +296,9 @@ export function VideoPlayerPage() {
             {playableLesson?.videoProvider === 'youtube' ? (
               playableLesson.youtubeVideoId && playableLesson.youtubeVideoId !== 'REPLACE_ME' ? (
                 <iframe
+                  id={`yt-player-${playableLesson._id}`}
                   key={playableLesson._id}
-                  src={`https://www.youtube-nocookie.com/embed/${playableLesson.youtubeVideoId}?start=${playableLesson.startSeconds || 0}${playableLesson.endSeconds ? `&end=${playableLesson.endSeconds}` : ''}`}
+                  src={`https://www.youtube-nocookie.com/embed/${playableLesson.youtubeVideoId}?enablejsapi=1&rel=0&start=${playableLesson.startSeconds || 0}${playableLesson.endSeconds ? `&end=${playableLesson.endSeconds}` : ''}`}
                   title={playableLesson.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
@@ -162,9 +318,7 @@ export function VideoPlayerPage() {
                 src={playableLesson.playbackUrl}
                 controls
                 onPause={handleSavePosition}
-                onEnded={() => {
-                  if (!isCompleted) handleToggleComplete();
-                }}
+                onEnded={handleVideoReachedEnd}
                 className="h-full w-full"
               />
             ) : (
@@ -194,7 +348,7 @@ export function VideoPlayerPage() {
                 )}
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB] pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E7EB] pb-4">
               <div>
                 <h2 className="text-xl font-bold text-[#111827]">{playableLesson?.title}</h2>
                 {playableLesson?.description && (
@@ -202,20 +356,53 @@ export function VideoPlayerPage() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button variant={isCompleted ? 'secondary' : 'primary'} size="sm" onClick={handleToggleComplete}>
-                  <CheckCircle2 className="h-4 w-4" />
-                  {isCompleted ? 'Completed' : 'Mark as Completed'}
-                </Button>
-                {prevLesson && (
-                  <Button variant="outline" size="sm" onClick={() => setActiveLessonId(prevLesson._id)}>
-                    <ChevronLeft className="h-4 w-4" /> Prev
-                  </Button>
+              <div className="flex flex-col items-end gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {isCompleted ? (
+                    <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#0D9488] px-3 text-xs font-semibold text-white">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Completed
+                    </span>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={isPlaceholder || !hasReachedEnd}
+                      onClick={handleMarkCompletedClick}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Mark as Completed
+                    </Button>
+                  )}
+                  {isCompleted && nextLesson && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setActiveLessonId(nextLesson._id)}
+                    >
+                      Next lesson <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {prevLesson && (
+                    <Button variant="outline" size="sm" onClick={() => setActiveLessonId(prevLesson._id)}>
+                      <ChevronLeft className="h-4 w-4" /> Prev
+                    </Button>
+                  )}
+                  {!isCompleted && nextLesson && (
+                    <Button variant="outline" size="sm" onClick={() => setActiveLessonId(nextLesson._id)}>
+                      Next <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                {!isCompleted && isPlaceholder && (
+                  <p className="text-xs text-[#6B7280]">
+                    Video coming soon, this lesson cannot be completed yet
+                  </p>
                 )}
-                {nextLesson && (
-                  <Button variant="outline" size="sm" onClick={() => setActiveLessonId(nextLesson._id)}>
-                    Next <ChevronRight className="h-4 w-4" />
-                  </Button>
+                {!isCompleted && !isPlaceholder && !hasReachedEnd && (
+                  <p className="text-xs text-[#6B7280]">
+                    Finish the video to complete this lesson
+                  </p>
                 )}
               </div>
             </div>
@@ -248,14 +435,22 @@ export function VideoPlayerPage() {
 
             {/* Leave a Review */}
             <form onSubmit={handleSubmitReview} className="rounded-lg border border-[#E5E7EB] bg-white p-5 space-y-3">
-              <h3 className="text-sm font-semibold text-[#111827]">Rate this course</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#111827]">Rate this course</h3>
+                {!canRateCourse && (
+                  <span className="inline-flex items-center gap-1 text-xs text-[#6B7280]">
+                    <Lock className="h-3.5 w-3.5" /> Complete at least 25% of the course to leave a review ({pct}% done)
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
                     type="button"
+                    disabled={!canRateCourse}
                     onClick={() => setRating(star)}
-                    className="p-0.5"
+                    className="p-0.5 disabled:cursor-not-allowed disabled:opacity-50"
                     aria-label={`Rate ${star} stars`}
                   >
                     <Star
@@ -269,11 +464,16 @@ export function VideoPlayerPage() {
               <textarea
                 rows={2}
                 value={comment}
+                disabled={!canRateCourse}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Share your experience with this course..."
-                className="w-full rounded-md border border-[#E5E7EB] p-2.5 text-sm"
+                placeholder={
+                  canRateCourse
+                    ? 'Share your experience with this course...'
+                    : 'Complete at least 25% of the course to unlock reviews.'
+                }
+                className="w-full rounded-md border border-[#E5E7EB] p-2.5 text-sm disabled:bg-[#F9FAFB] disabled:text-[#9CA3AF]"
               />
-              <Button type="submit" size="sm">
+              <Button type="submit" size="sm" disabled={!canRateCourse}>
                 Submit Review
               </Button>
             </form>
