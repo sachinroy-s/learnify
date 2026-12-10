@@ -7,6 +7,7 @@ const mockUsers = [
   { _id: 'inst_a', name: 'Teacher A', email: 'a@test.com', role: 'teacher', accountStatus: 'active', isActive: true },
   { _id: 'inst_b', name: 'Teacher B', email: 'b@test.com', role: 'teacher', accountStatus: 'active', isActive: true },
   { _id: 'stud_1', name: 'Student 1', email: 's@test.com', role: 'student', accountStatus: 'active', isActive: true },
+  { _id: 'admin_1', name: 'Admin 1', email: 'admin@test.com', role: 'admin', accountStatus: 'active', isActive: true },
 ];
 
 const mockCourses = [
@@ -172,5 +173,13 @@ describe('Instructor Onboarding & Course Ownership', () => {
         { $match: { course: { $in: ['course_a'] }, paymentStatus: 'paid' } },
       ])
     );
+  });
+
+  it('blocks admin from accessing GET /api/v1/instructors/dashboard (403)', async () => {
+    const res = await request(app)
+      .get('/api/v1/instructors/dashboard')
+      .set('Cookie', cookieFor(mockUsers[3]));
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('FORBIDDEN');
   });
 });

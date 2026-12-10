@@ -118,14 +118,16 @@ export function AppRoutes() {
       {/* Student Dashboard & Video Player */}
       <Route element={<ProtectedRoute />}>
         <Route path="/learn/:courseId" element={<VideoPlayerPage />} />
-        <Route element={<DashboardLayout title="Student Learning Hub" navItems={STUDENT_NAV} />}>
-          <Route path="/my-learning" element={<StudentDashboardPage />} />
-          <Route path="/student" element={<StudentDashboardPage />} />
-          <Route path="/student/wishlist" element={<WishlistPage />} />
-          <Route path="/student/certificates" element={<CertificatesPage />} />
-          <Route path="/student/payments" element={<PaymentHistoryPage />} />
-          <Route path="/student/notifications" element={<NotificationsPage />} />
-          <Route path="/student/profile" element={<ProfilePage />} />
+        <Route element={<RoleRoute allowedRoles={['student', 'teacher']} />}>
+          <Route element={<DashboardLayout title="Student Learning Hub" navItems={STUDENT_NAV} />}>
+            <Route path="/my-learning" element={<StudentDashboardPage />} />
+            <Route path="/student" element={<StudentDashboardPage />} />
+            <Route path="/student/wishlist" element={<WishlistPage />} />
+            <Route path="/student/certificates" element={<CertificatesPage />} />
+            <Route path="/student/payments" element={<PaymentHistoryPage />} />
+            <Route path="/student/notifications" element={<NotificationsPage />} />
+            <Route path="/student/profile" element={<ProfilePage />} />
+          </Route>
         </Route>
       </Route>
 

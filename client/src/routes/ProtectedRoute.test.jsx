@@ -32,7 +32,10 @@ function renderRoute(initialPath) {
       <Routes>
         <Route path="/login" element={<div>Login Page</div>} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/my-learning" element={<div>Student Page</div>} />
+          <Route element={<RoleRoute allowedRoles={['student', 'teacher']} />}>
+            <Route path="/my-learning" element={<div>Student Page</div>} />
+            <Route path="/student/wishlist" element={<div>Wishlist Page</div>} />
+          </Route>
           <Route element={<RoleRoute allowedRoles={['teacher']} />}>
             <Route path="/teacher/dashboard" element={<div>Teacher Page</div>} />
           </Route>
@@ -63,6 +66,17 @@ describe('Route protection & role redirects', () => {
     expect(renderRoute('/my-learning')).toContain('Student Page');
     expect(renderRoute('/teacher/dashboard')).toContain('Redirect to /my-learning');
     expect(renderRoute('/admin/dashboard')).toContain('Redirect to /my-learning');
+  });
+
+  it('redirects admins away from /my-learning and /student/* to /admin/dashboard, while allowing teachers', () => {
+    mockAuthState.user = { _id: 'a1', role: 'admin' };
+    mockAuthState.isAuthenticated = true;
+
+    expect(renderRoute('/my-learning')).toContain('Redirect to /admin/dashboard');
+    expect(renderRoute('/student/wishlist')).toContain('Redirect to /admin/dashboard');
+
+    mockAuthState.user = { _id: 't1', role: 'teacher' };
+    expect(renderRoute('/my-learning')).toContain('Student Page');
   });
 
   it('maps each role to its expected dashboard path', () => {

@@ -7,6 +7,7 @@ import { marketplaceService } from '@/services/marketplace.service';
 import { studentService } from '@/services/student.service';
 import { useAuth } from '@/features/auth/AuthContext';
 import { formatDuration, formatINR, formatLessonCount } from '@/utils/formatters';
+import { isCourseOwner } from '@/utils/ownership';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
@@ -57,11 +58,9 @@ export function CourseDetailsPage() {
   const effectivePrice = course.effectivePrice ?? course.price;
   const hasDiscount = effectivePrice < course.price;
   const isEnrolled = enrollmentData?.isEnrolled;
-  const isOwnerTeacher =
-    (user?.role === 'teacher' || user?.role === 'instructor') &&
-    course.instructor?._id === user?._id;
-  const isOtherTeacher =
-    (user?.role === 'teacher' || user?.role === 'instructor') && !isOwnerTeacher;
+  const isTeacherRole = user?.role === 'teacher' || user?.role === 'instructor';
+  const isOwnerTeacher = isTeacherRole && isCourseOwner(course, user);
+  const isOtherTeacher = isTeacherRole && !isOwnerTeacher;
   const firstPreviewLesson = curriculum
     ?.flatMap((sec) => sec.lessons || [])
     .find((lesson) => lesson.isPreview);

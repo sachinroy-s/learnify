@@ -26,6 +26,91 @@ export function PublicLayout() {
     navigate(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore');
   };
 
+  const renderRoleLinks = (onNavigate) => {
+    if (user?.role === 'admin') {
+      return (
+        <>
+          <Link to="/admin/dashboard" onClick={onNavigate} className="hover:text-[#111827]">
+            Admin Dashboard
+          </Link>
+          <Link to="/admin/courses?status=pending" onClick={onNavigate} className="hover:text-[#111827]">
+            Pending Courses
+          </Link>
+          <Link to="/admin/users" onClick={onNavigate} className="hover:text-[#111827]">
+            Users
+          </Link>
+          <Link to="/admin/categories" onClick={onNavigate} className="hover:text-[#111827]">
+            Categories
+          </Link>
+        </>
+      );
+    }
+
+    if (user?.role === 'teacher') {
+      return (
+        <>
+          <Link to="/explore" onClick={onNavigate} className="hover:text-[#111827]">
+            Explore
+          </Link>
+          <Link to="/categories" onClick={onNavigate} className="hover:text-[#111827]">
+            Categories
+          </Link>
+          <Link to="/instructor/courses" onClick={onNavigate} className="hover:text-[#111827]">
+            My Courses
+          </Link>
+          <Link to="/teacher/dashboard" onClick={onNavigate} className="hover:text-[#111827]">
+            Dashboard
+          </Link>
+        </>
+      );
+    }
+
+    if (user?.role === 'student') {
+      return (
+        <>
+          <Link to="/explore" onClick={onNavigate} className="hover:text-[#111827]">
+            Explore
+          </Link>
+          <Link to="/categories" onClick={onNavigate} className="hover:text-[#111827]">
+            Categories
+          </Link>
+          <Link to="/my-learning" onClick={onNavigate} className="hover:text-[#111827]">
+            My Learning
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              toast.info(
+                'Teacher accounts need a separate signup. Please log out and register as a Teacher.'
+              );
+            }}
+            className="cursor-pointer text-left hover:text-[#111827]"
+          >
+            Teach
+          </button>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <Link to="/explore" onClick={onNavigate} className="hover:text-[#111827]">
+          Explore
+        </Link>
+        <Link to="/categories" onClick={onNavigate} className="hover:text-[#111827]">
+          Categories
+        </Link>
+        <Link to="/register?role=teacher" onClick={onNavigate} className="hover:text-[#111827]">
+          Teach
+        </Link>
+        <Link to="/about" onClick={onNavigate} className="hover:text-[#111827]">
+          About
+        </Link>
+      </>
+    );
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAFB]">
       <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
@@ -33,75 +118,7 @@ export function PublicLayout() {
           <div className="flex items-center gap-6">
             <Logo />
             <nav className="hidden items-center gap-5 text-sm font-medium text-[#4B5563] md:flex">
-              {user?.role === 'admin' ? (
-                <>
-                  <Link to="/admin/dashboard" className="hover:text-[#111827]">
-                    Admin Dashboard
-                  </Link>
-                  <Link to="/admin/courses?status=pending" className="hover:text-[#111827]">
-                    Pending Courses
-                  </Link>
-                  <Link to="/admin/users" className="hover:text-[#111827]">
-                    Users
-                  </Link>
-                  <Link to="/admin/categories" className="hover:text-[#111827]">
-                    Categories
-                  </Link>
-                </>
-              ) : user?.role === 'teacher' ? (
-                <>
-                  <Link to="/explore" className="hover:text-[#111827]">
-                    Explore
-                  </Link>
-                  <Link to="/categories" className="hover:text-[#111827]">
-                    Categories
-                  </Link>
-                  <Link to="/instructor/courses" className="hover:text-[#111827]">
-                    My Courses
-                  </Link>
-                  <Link to="/teacher/dashboard" className="hover:text-[#111827]">
-                    Dashboard
-                  </Link>
-                </>
-              ) : user?.role === 'student' ? (
-                <>
-                  <Link to="/explore" className="hover:text-[#111827]">
-                    Explore
-                  </Link>
-                  <Link to="/categories" className="hover:text-[#111827]">
-                    Categories
-                  </Link>
-                  <Link to="/my-learning" className="hover:text-[#111827]">
-                    My Learning
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toast.info(
-                        'Teacher accounts need a separate signup. Please log out and register as a Teacher.'
-                      )
-                    }
-                    className="cursor-pointer hover:text-[#111827]"
-                  >
-                    Teach
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/explore" className="hover:text-[#111827]">
-                    Explore
-                  </Link>
-                  <Link to="/categories" className="hover:text-[#111827]">
-                    Categories
-                  </Link>
-                  <Link to="/register?role=teacher" className="hover:text-[#111827]">
-                    Teach
-                  </Link>
-                  <Link to="/about" className="hover:text-[#111827]">
-                    About
-                  </Link>
-                </>
-              )}
+              {renderRoleLinks()}
             </nav>
           </div>
 
@@ -162,27 +179,41 @@ export function PublicLayout() {
         {mobileOpen && (
           <div className="border-t border-[#E5E7EB] bg-white px-4 py-4 md:hidden">
             <nav className="flex flex-col gap-3 text-sm font-medium text-[#4B5563]">
-              <Link to="/explore" onClick={() => setMobileOpen(false)}>
-                Explore Courses
-              </Link>
-              <Link to="/categories" onClick={() => setMobileOpen(false)}>
-                Categories
-              </Link>
-              <Link to="/about" onClick={() => setMobileOpen(false)}>
-                About Learnify
-              </Link>
-              <div className="flex gap-2 pt-2">
-                <Link to="/login" className="flex-1" onClick={() => setMobileOpen(false)}>
-                  <Button variant="outline" className="w-full" size="sm">
-                    Log in
+              {renderRoleLinks(() => setMobileOpen(false))}
+              {isAuthenticated ? (
+                <div className="mt-2 flex items-center justify-between border-t border-[#E5E7EB] pt-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="primary" className="capitalize">
+                      {user.role}
+                    </Badge>
+                    <span className="text-sm font-medium text-[#111827]">{user.name}</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Log out
                   </Button>
-                </Link>
-                <Link to="/register" className="flex-1" onClick={() => setMobileOpen(false)}>
-                  <Button className="w-full" size="sm">
-                    Get started
-                  </Button>
-                </Link>
-              </div>
+                </div>
+              ) : (
+                <div className="flex gap-2 pt-2">
+                  <Link to="/login" className="flex-1" onClick={() => setMobileOpen(false)}>
+                    <Button variant="outline" className="w-full" size="sm">
+                      Log in
+                    </Button>
+                  </Link>
+                  <Link to="/register" className="flex-1" onClick={() => setMobileOpen(false)}>
+                    <Button className="w-full" size="sm">
+                      Get started
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </nav>
           </div>
         )}

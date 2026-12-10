@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { extractIds, parseChapters } from '../src/services/youtubeService.js';
+import { extractIds, fetchYouTubeCourseData, parseChapters } from '../src/services/youtubeService.js';
+import { env } from '../src/config/env.js';
 
 const store = {
   categories: [],
@@ -317,6 +318,86 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     expect(summary).toEqual({ created: 7, updated: 0, skipped: 1, failed: 0 });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('YOUTUBE_API_KEY is missing'));
     warnSpy.mockRestore();
+  });
+
+  it('rejects non-embeddable and non-public videos and skips unavailable items in playlists', async () => {
+    const origKey = env.YOUTUBE_API_KEY;
+    env.YOUTUBE_API_KEY = 'test-key-for-mock-fetch';
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    // 1. Non-embeddable single video -> 400
+    fetchSpy.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        items: [
+          {
+            id: 'noEmbed123',
+            snippet: { title: 'Blocked', description: '', channelTitle: 'Ch', channelId: 'c1', thumbnails: {} },
+            contentDetails: { duration: 'PT5M' },
+            status: { embeddable: false, privacyStatus: 'public' },
+          },
+        ],
+      }),
+    });
+    await expect(fetchYouTubeCourseData('https://youtu.be/noEmbed123')).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'YOUTUBE_VIDEO_NOT_EMBEDDABLE',
+    });
+
+    // 2. Private single video -> 400
+    fetchSpy.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        items: [
+          {
+            id: 'priv123',
+            snippet: { title: 'Private', description: '', channelTitle: 'Ch', channelId: 'c1', thumbnails: {} },
+            contentDetails: { duration: 'PT5M' },
+            status: { embeddable: true, privacyStatus: 'private' },
+          },
+        ],
+      }),
+    });
+    await expect(fetchYouTubeCourseData('https://youtu.be/priv123')).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'YOUTUBE_VIDEO_NOT_PUBLIC',
+    });
+
+    // 3. Playlist skips non-embeddable item and reports skippedCount
+    fetchSpy
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [{ snippet: { title: 'PL', description: 'Desc', channelTitle: 'Ch', channelId: 'c1', thumbnails: {} } }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            { snippet: { title: 'Good Video', description: '' }, contentDetails: { videoId: 'v_ok' } },
+            { snippet: { title: 'No Embed Video', description: '' }, contentDetails: { videoId: 'v_bad' } },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            { id: 'v_ok', contentDetails: { duration: 'PT6M' }, status: { embeddable: true, privacyStatus: 'public' } },
+            { id: 'v_bad', contentDetails: { duration: 'PT4M' }, status: { embeddable: false, privacyStatus: 'public' } },
+          ],
+        }),
+      });
+
+    const plData = await fetchYouTubeCourseData('https://www.youtube.com/playlist?list=PL_TEST');
+    expect(plData.skippedCount).toBe(1);
+    expect(plData.sections[0].lessons).toHaveLength(1);
+    expect(plData.sections[0].lessons[0].youtubeVideoId).toBe('v_ok');
+
+    fetchSpy.mockRestore();
+    env.YOUTUBE_API_KEY = origKey;
   });
 
   it('filters Explore courses by effectivePrice for free vs paid', async () => {

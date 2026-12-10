@@ -172,19 +172,23 @@ function pickThumbnail(thumbnails) {
   );
 }
 
-async function fetchVideoDurations(videoIds) {
-  const durationMap = new Map();
+async function fetchVideoDetails(videoIds) {
+  const detailsMap = new Map();
   for (let i = 0; i < videoIds.length; i += 50) {
     const chunk = videoIds.slice(i, i + 50);
     const data = await fetchYouTubeJson('videos', {
-      part: 'contentDetails',
+      part: 'contentDetails,status',
       id: chunk.join(','),
     });
     for (const item of data.items || []) {
-      durationMap.set(item.id, parseIsoDuration(item.contentDetails?.duration));
+      detailsMap.set(item.id, {
+        duration: parseIsoDuration(item.contentDetails?.duration),
+        embeddable: item.status?.embeddable !== false,
+        privacyStatus: item.status?.privacyStatus || 'public',
+      });
     }
   }
-  return durationMap;
+  return detailsMap;
 }
 
 /**
@@ -228,9 +232,28 @@ export async function fetchYouTubeCourseData(sourceUrl) {
       throw new AppError('YouTube playlist has no playable videos', 400, 'EMPTY_PLAYLIST');
     }
 
-    const durationMap = await fetchVideoDurations(
+    const detailsMap = await fetchVideoDetails(
       validItems.map((item) => item.contentDetails.videoId)
     );
+
+    const playableItems = [];
+    let skippedCount = items.length - validItems.length;
+    for (const item of validItems) {
+      const details = detailsMap.get(item.contentDetails.videoId);
+      if (!details || details.privacyStatus !== 'public' || !details.embeddable) {
+        skippedCount += 1;
+        continue;
+      }
+      playableItems.push({ item, duration: details.duration });
+    }
+
+    if (playableItems.length === 0) {
+      throw new AppError(
+        'No public, embeddable videos found in this YouTube playlist.',
+        400,
+        'NO_PLAYABLE_PLAYLIST_VIDEOS'
+      );
+    }
 
     const snippet = playlist.snippet;
     return {
@@ -242,17 +265,18 @@ export async function fetchYouTubeCourseData(sourceUrl) {
       sourceChannelUrl: snippet.channelId ? `https://www.youtube.com/channel/${snippet.channelId}` : '',
       sourceUrl,
       sourcePlaylistId: ids.playlistId,
+      skippedCount,
       sections: [
         {
           title: 'Course Curriculum',
-          lessons: validItems.map((item, idx) => {
+          lessons: playableItems.map(({ item, duration }, idx) => {
             const videoId = item.contentDetails.videoId;
             return {
               title: item.snippet.title,
               description: (item.snippet.description || '').slice(0, 1500),
               videoProvider: 'youtube',
               youtubeVideoId: videoId,
-              duration: durationMap.get(videoId) || 0,
+              duration: duration || 0,
               startSeconds: 0,
               isPreview: idx === 0,
             };
@@ -264,12 +288,26 @@ export async function fetchYouTubeCourseData(sourceUrl) {
 
   // Single video (optionally split into chapter lessons)
   const videoRes = await fetchYouTubeJson('videos', {
-    part: 'snippet,contentDetails',
+    part: 'snippet,contentDetails,status',
     id: ids.videoId,
   });
   const video = videoRes.items?.[0];
   if (!video) {
     throw new AppError('YouTube video not found', 404, 'YOUTUBE_VIDEO_NOT_FOUND');
+  }
+  if (video.status?.privacyStatus && video.status.privacyStatus !== 'public') {
+    throw new AppError(
+      'This YouTube video is private or unlisted and cannot be imported.',
+      400,
+      'YOUTUBE_VIDEO_NOT_PUBLIC'
+    );
+  }
+  if (video.status?.embeddable === false) {
+    throw new AppError(
+      'This YouTube video does not allow embedding.',
+      400,
+      'YOUTUBE_VIDEO_NOT_EMBEDDABLE'
+    );
   }
 
   const snippet = video.snippet;

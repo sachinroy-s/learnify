@@ -31,6 +31,6 @@ router.use(verifyJWT);
 
 router.post('/apply', validate(applyInstructorSchema), instructorController.apply);
 router.get('/application-status', instructorController.getApplicationStatus);
-router.get('/dashboard', requireRole('teacher', 'admin'), instructorController.getDashboard);
+router.get('/dashboard', requireRole('teacher'), instructorController.getDashboard);
 
 export default router;

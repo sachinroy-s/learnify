@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminService } from '@/services/admin.service';
 import { useAuth } from '@/features/auth/AuthContext';
+import { isSameUser } from '@/utils/ownership';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -69,7 +70,7 @@ export function AdminUsersPage() {
           </thead>
           <tbody className="divide-y divide-[#E5E7EB]">
             {users.map((u) => {
-              const isSelf = currentUser?.id === u._id || currentUser?._id === u._id;
+              const isSelf = isSameUser(currentUser, u);
               return (
                 <tr key={u._id}>
                   <td className="px-4 py-3 font-medium text-[#111827]">{u.name}</td>
