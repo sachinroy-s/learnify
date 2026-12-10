@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Circle, FileDown, Lock, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { studentService } from '@/services/student.service';
+import { buildYouTubeEmbedUrl, hasReachedLessonEnd } from '@/utils/youtubePlayer';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 
@@ -155,15 +156,8 @@ export function VideoPlayerPage() {
       const checkNearEnd = (player) => {
         try {
           const current = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-          const endSec = Number(playableLesson.endSeconds || 0);
-          if (endSec > 0) {
-            if (current >= Math.max(0, endSec - 2)) {
-              handleVideoReachedEnd();
-            }
-            return;
-          }
           const duration = typeof player.getDuration === 'function' ? player.getDuration() : 0;
-          if (duration > 2 && current >= duration - 2) {
+          if (hasReachedLessonEnd(current, duration, playableLesson.endSeconds)) {
             handleVideoReachedEnd();
           }
         } catch {
@@ -298,7 +292,7 @@ export function VideoPlayerPage() {
                 <iframe
                   id={`yt-player-${playableLesson._id}`}
                   key={playableLesson._id}
-                  src={`https://www.youtube-nocookie.com/embed/${playableLesson.youtubeVideoId}?enablejsapi=1&rel=0&start=${playableLesson.startSeconds || 0}${playableLesson.endSeconds ? `&end=${playableLesson.endSeconds}` : ''}`}
+                  src={buildYouTubeEmbedUrl(playableLesson)}
                   title={playableLesson.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

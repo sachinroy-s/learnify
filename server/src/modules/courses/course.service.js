@@ -190,7 +190,27 @@ export async function getPublishedCourseBySlug(slug) {
     lessons: lessonsBySection.get(sec._id.toString()) || [],
   }));
 
-  return { course: withEffectivePrice(course), curriculum, reviews };
+  const creditMap = new Map();
+  if (course.isExternal && course.sourceChannelName) {
+    creditMap.set(course.sourceChannelName, {
+      name: course.sourceChannelName,
+      url: course.sourceChannelUrl || '',
+    });
+  }
+  for (const lesson of lessons) {
+    if (lesson.sourceChannelName) {
+      const existingCredit = creditMap.get(lesson.sourceChannelName);
+      if (!existingCredit || (!existingCredit.url && lesson.sourceChannelUrl)) {
+        creditMap.set(lesson.sourceChannelName, {
+          name: lesson.sourceChannelName,
+          url: lesson.sourceChannelUrl || '',
+        });
+      }
+    }
+  }
+  const videoCredits = Array.from(creditMap.values());
+
+  return { course: withEffectivePrice(course), curriculum, reviews, videoCredits };
 }
 
 export async function getPublishedCourseById(courseId) {

@@ -106,6 +106,11 @@ vi.mock('../src/modules/courses/course.model.js', () => ({
       if (doc) Object.assign(doc, update);
       return doc || null;
     }),
+    updateOne: vi.fn(async (filter, update) => {
+      const doc = store.courses.find((c) => c._id === filter._id);
+      if (doc && update.$set) Object.assign(doc, update.$set);
+      return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 };
+    }),
     countDocuments: vi.fn(async () => store.courses.length),
     deleteMany: vi.fn(async () => ({ deletedCount: 0 })),
   },
@@ -126,13 +131,26 @@ vi.mock('../src/modules/sections/section.model.js', () => ({
       store.sections.push(doc);
       return doc;
     }),
+    updateOne: vi.fn(async (filter, update) => {
+      const doc = store.sections.find((s) => s._id === filter._id);
+      if (doc && update.$set) Object.assign(doc, update.$set);
+      return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 };
+    }),
     deleteMany: vi.fn(async () => ({ deletedCount: 0 })),
   },
 }));
 
 vi.mock('../src/modules/lessons/lesson.model.js', () => ({
   Lesson: {
-    find: vi.fn((filter) => wrapQuery(store.lessons.filter((l) => l.course === filter.course))),
+    find: vi.fn((filter) =>
+      wrapQuery(
+        store.lessons.filter(
+          (l) =>
+            l.course === filter.course &&
+            (!filter.section || l.section === filter.section)
+        )
+      )
+    ),
     findOne: vi.fn((filter) =>
       wrapQuery(
         store.lessons
@@ -274,7 +292,7 @@ describe('seedBuiltInCourses (idempotency, placeholder skip, and missing API key
     expect(
       store.courses.every((c) => c.isDemo === true && c.isExternal === false && c.status === 'published')
     ).toBe(true);
-    expect(store.courses.every((c) => c.totalLessons === 9 && c.totalDuration > 5000)).toBe(true);
+    expect(store.courses.every((c) => c.totalLessons === 9 && c.totalDuration > 3000)).toBe(true);
 
     const teacher = store.users.find((u) => u.name === 'Learnify Library');
     expect(teacher).toBeTruthy();

@@ -59,7 +59,7 @@ export function CourseDetailsPage() {
     );
   }
 
-  const { course, curriculum, reviews } = data;
+  const { course, curriculum, reviews, videoCredits = [] } = data;
   const effectivePrice = course.effectivePrice ?? course.price;
   const hasDiscount = effectivePrice < course.price;
   const isEnrolled = enrollmentData?.isEnrolled;
@@ -312,6 +312,35 @@ export function CourseDetailsPage() {
             {course.description}
           </p>
         </div>
+
+        {videoCredits.length > 0 && (
+          <div className="rounded-lg border border-[#E5E7EB] bg-white p-5">
+            <h2 className="text-lg font-bold text-[#111827]">Video credits</h2>
+            <p className="mt-1 text-xs text-[#6B7280]">
+              Embedded YouTube lessons in this course are credited to their original creators:
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {videoCredits.map((credit) => (
+                <li key={credit.name}>
+                  {credit.url ? (
+                    <a
+                      href={credit.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1 text-xs font-medium text-[#2563EB] hover:bg-[#DBEAFE]"
+                    >
+                      {credit.name} <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-1 text-xs font-medium text-[#374151]">
+                      {credit.name}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Reviews */}
         <div>

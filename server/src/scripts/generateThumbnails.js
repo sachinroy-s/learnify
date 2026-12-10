@@ -21,9 +21,9 @@ const DEMO_THUMBNAILS = [
   },
   {
     slug: 'demo-react-mastery',
-    title: 'React Mastery',
+    title: 'React Fundamentals',
     category: 'Web Development',
-    level: 'Intermediate',
+    level: 'Beginner',
     bgStart: '#0F172A',
     bgEnd: '#0891B2',
     accent: '#67E8F9',
