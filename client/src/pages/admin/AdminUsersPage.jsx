@@ -9,13 +9,15 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const [search, setSearch] = useState('');
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'users', search],
     queryFn: () => adminService.getUsers(search.trim() ? { q: search.trim() } : {}),
   });
@@ -39,6 +41,7 @@ export function AdminUsersPage() {
   });
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (isError) return <ErrorState message="Unable to load users." onRetry={() => refetch()} />;
 
   const users = data?.users || [];
 
@@ -57,64 +60,68 @@ export function AdminUsersPage() {
           />
         </div>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E5E7EB]">
-            {users.map((u) => {
-              const isSelf = isSameUser(currentUser, u);
-              return (
-                <tr key={u._id}>
-                  <td className="px-4 py-3 font-medium text-[#111827]">{u.name}</td>
-                  <td className="px-4 py-3 text-[#4B5563]">{u.email}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={u.role}
-                      disabled={isSelf || roleMutation.isPending}
-                      onChange={(e) => roleMutation.mutate({ id: u._id, role: e.target.value })}
-                      className="h-8 rounded-md border border-[#E5E7EB] bg-white px-2 text-xs capitalize disabled:opacity-50"
-                      aria-label={`Role for ${u.name}`}
-                    >
-                      <option value="student">student</option>
-                      <option value="teacher">teacher</option>
-                      <option value="admin">admin</option>
-                    </select>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={u.accountStatus === 'active' ? 'success' : 'danger'}>
-                      {u.accountStatus}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {!isSelf && (
-                      <Button
-                        size="sm"
-                        variant={u.accountStatus === 'active' ? 'destructive' : 'outline'}
-                        onClick={() =>
-                          statusMutation.mutate({
-                            id: u._id,
-                            status: u.accountStatus === 'active' ? 'suspended' : 'active',
-                          })
-                        }
+      {users.length > 0 ? (
+        <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">
+              <tr>
+                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Email</th>
+                <th className="px-4 py-3">Role</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5E7EB]">
+              {users.map((u) => {
+                const isSelf = isSameUser(currentUser, u);
+                return (
+                  <tr key={u._id}>
+                    <td className="px-4 py-3 font-medium text-[#111827]">{u.name}</td>
+                    <td className="px-4 py-3 text-[#4B5563]">{u.email}</td>
+                    <td className="px-4 py-3">
+                      <select
+                        value={u.role}
+                        disabled={isSelf || roleMutation.isPending}
+                        onChange={(e) => roleMutation.mutate({ id: u._id, role: e.target.value })}
+                        className="h-8 rounded-md border border-[#E5E7EB] bg-white px-2 text-xs capitalize disabled:opacity-50"
+                        aria-label={`Role for ${u.name}`}
                       >
-                        {u.accountStatus === 'active' ? 'Deactivate' : 'Activate'}
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                        <option value="student">student</option>
+                        <option value="teacher">teacher</option>
+                        <option value="admin">admin</option>
+                      </select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={u.accountStatus === 'active' ? 'success' : 'danger'}>
+                        {u.accountStatus}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {!isSelf && (
+                        <Button
+                          size="sm"
+                          variant={u.accountStatus === 'active' ? 'destructive' : 'outline'}
+                          onClick={() =>
+                            statusMutation.mutate({
+                              id: u._id,
+                              status: u.accountStatus === 'active' ? 'suspended' : 'active',
+                            })
+                          }
+                        >
+                          {u.accountStatus === 'active' ? 'Deactivate' : 'Activate'}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState title="No data yet" description="No users match your search criteria." />
+      )}
     </div>
   );
 }

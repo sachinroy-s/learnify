@@ -3,12 +3,17 @@ import { Award } from 'lucide-react';
 import { studentService } from '@/services/student.service';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { Skeleton } from '@/components/common/LoadingSkeleton';
 
 export function CertificatesPage() {
-  const { data: certificates = [] } = useQuery({
+  const { data: certificates = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['student', 'certificates'],
     queryFn: studentService.getMyCertificates,
   });
+
+  if (isLoading) return <Skeleton className="h-48 w-full" />;
+  if (isError) return <ErrorState message="Unable to load your certificates." onRetry={() => refetch()} />;
 
   return (
     <div className="space-y-6">

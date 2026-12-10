@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { Pagination } from '@/components/common/Pagination';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function AdminCoursesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -52,12 +54,10 @@ export function AdminCoursesPage() {
   if (isLoading) return <Skeleton className="h-64 w-full" />;
   if (isError) {
     return (
-      <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-6 text-center">
-        <p className="text-sm font-medium text-[#B91C1C]">Unable to load courses for moderation.</p>
-        <Button size="sm" variant="outline" className="mt-3" onClick={() => refetch()}>
-          Retry
-        </Button>
-      </div>
+      <ErrorState
+        message="Unable to load courses for moderation."
+        onRetry={() => refetch()}
+      />
     );
   }
   const courses = data?.courses || [];
@@ -94,84 +94,88 @@ export function AdminCoursesPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">
-            <tr>
-              <th className="px-4 py-3">Course</th>
-              <th className="px-4 py-3">Instructor</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E5E7EB]">
-            {courses.map((c) => (
-              <tr key={c._id}>
-                <td className="px-4 py-3 font-medium text-[#111827]">{c.title}</td>
-                <td className="px-4 py-3 text-[#4B5563]">{c.instructor?.name}</td>
-                <td className="px-4 py-3">
-                  <Badge
-                    variant={
-                      c.status === 'published'
-                        ? 'success'
-                        : c.status === 'rejected'
-                          ? 'danger'
-                          : 'warning'
-                    }
-                  >
-                    {(c.status || 'no status').replace('_', ' ')}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setPreviewCourseId(c._id)}>
-                      <Eye className="h-3.5 w-3.5" /> Preview
-                    </Button>
-                    {c.status !== 'published' && (
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          modMutation.mutate({ id: c._id, payload: { status: 'published' } })
-                        }
-                      >
-                        Approve
-                      </Button>
-                    )}
-                    {['pending', 'pending_review'].includes(c.status) && (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => {
-                          const reason = window.prompt('Rejection reason:');
-                          if (reason) {
-                            modMutation.mutate({
-                              id: c._id,
-                              payload: { status: 'rejected', rejectionReason: reason },
-                            });
-                          }
-                        }}
-                      >
-                        Reject
-                      </Button>
-                    )}
-                    {c.status === 'published' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          modMutation.mutate({ id: c._id, payload: { status: 'unpublished' } })
-                        }
-                      >
-                        Unpublish
-                      </Button>
-                    )}
-                  </div>
-                </td>
+      {courses.length > 0 ? (
+        <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-xs uppercase text-[#6B7280]">
+              <tr>
+                <th className="px-4 py-3">Course</th>
+                <th className="px-4 py-3">Instructor</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-[#E5E7EB]">
+              {courses.map((c) => (
+                <tr key={c._id}>
+                  <td className="px-4 py-3 font-medium text-[#111827]">{c.title}</td>
+                  <td className="px-4 py-3 text-[#4B5563]">{c.instructor?.name}</td>
+                  <td className="px-4 py-3">
+                    <Badge
+                      variant={
+                        c.status === 'published'
+                          ? 'success'
+                          : c.status === 'rejected'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    >
+                      {(c.status || 'no status').replace('_', ' ')}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="outline" onClick={() => setPreviewCourseId(c._id)}>
+                        <Eye className="h-3.5 w-3.5" /> Preview
+                      </Button>
+                      {c.status !== 'published' && (
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            modMutation.mutate({ id: c._id, payload: { status: 'published' } })
+                          }
+                        >
+                          Approve
+                        </Button>
+                      )}
+                      {['pending', 'pending_review'].includes(c.status) && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => {
+                            const reason = window.prompt('Rejection reason:');
+                            if (reason) {
+                              modMutation.mutate({
+                                id: c._id,
+                                payload: { status: 'rejected', rejectionReason: reason },
+                              });
+                            }
+                          }}
+                        >
+                          Reject
+                        </Button>
+                      )}
+                      {c.status === 'published' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            modMutation.mutate({ id: c._id, payload: { status: 'unpublished' } })
+                          }
+                        >
+                          Unpublish
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState title="No data yet" description="No courses match the selected filter." />
+      )}
 
       <Pagination page={meta.page} totalPages={meta.totalPages} onPageChange={setPage} />
 

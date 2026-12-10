@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { Skeleton } from '@/components/common/LoadingSkeleton';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function CourseBuilderPage() {
   const { courseId } = useParams();
@@ -31,7 +33,12 @@ export function CourseBuilderPage() {
     queryFn: marketplaceService.getCategories,
   });
 
-  const { data: courseData } = useQuery({
+  const {
+    data: courseData,
+    isLoading: courseLoading,
+    isError: courseError,
+    refetch: refetchCourse,
+  } = useQuery({
     queryKey: ['instructor', 'course', courseId],
     queryFn: () => instructorService.getCourseById(courseId),
     enabled: !isNew,
@@ -61,6 +68,19 @@ export function CourseBuilderPage() {
       if (c.thumbnail?.url) setThumbnail(c.thumbnail);
     }
   }, [courseData, reset]);
+
+  if (!isNew && courseLoading) {
+    return <Skeleton className="h-96 w-full" />;
+  }
+
+  if (!isNew && courseError) {
+    return (
+      <ErrorState
+        message="Unable to load course details for editing."
+        onRetry={() => refetchCourse()}
+      />
+    );
+  }
 
   const onSaveDetails = async (values) => {
     try {

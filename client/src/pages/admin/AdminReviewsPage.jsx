@@ -5,11 +5,12 @@ import { adminService } from '@/services/admin.service';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function AdminReviewsPage() {
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'reviews'],
     queryFn: () => adminService.getReviews(),
   });
@@ -24,6 +25,7 @@ export function AdminReviewsPage() {
   });
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (isError) return <ErrorState message="Unable to load reviews." onRetry={() => refetch()} />;
   const reviews = data?.reviews || [];
 
   return (

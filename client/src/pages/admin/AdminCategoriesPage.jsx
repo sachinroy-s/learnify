@@ -5,6 +5,9 @@ import { toast } from 'sonner';
 import { adminService } from '@/services/admin.service';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Skeleton } from '@/components/common/LoadingSkeleton';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function AdminCategoriesPage() {
   const [name, setName] = useState('');
@@ -14,7 +17,7 @@ export function AdminCategoriesPage() {
   const [editDescription, setEditDescription] = useState('');
   const queryClient = useQueryClient();
 
-  const { data: categories = [] } = useQuery({
+  const { data: categories = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'categories'],
     queryFn: adminService.getAllCategories,
   });
@@ -87,7 +90,26 @@ export function AdminCategoriesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E5E7EB]">
-            {categories.map((cat) => {
+            {isLoading ? (
+              <tr>
+                <td colSpan={4} className="p-4">
+                  <Skeleton className="h-24 w-full" />
+                </td>
+              </tr>
+            ) : isError ? (
+              <tr>
+                <td colSpan={4} className="p-4">
+                  <ErrorState message="Unable to load categories." onRetry={() => refetch()} />
+                </td>
+              </tr>
+            ) : categories.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="p-4">
+                  <EmptyState title="No data yet" description="Create your first category above." />
+                </td>
+              </tr>
+            ) : (
+              categories.map((cat) => {
               const isEditing = editingId === cat._id;
               return (
                 <tr key={cat._id}>
@@ -155,7 +177,8 @@ export function AdminCategoriesPage() {
                   </td>
                 </tr>
               );
-            })}
+            })
+            )}
           </tbody>
         </table>
       </div>

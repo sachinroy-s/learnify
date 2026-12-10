@@ -4,9 +4,10 @@ import { BookOpen } from 'lucide-react';
 import { marketplaceService } from '@/services/marketplace.service';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function CategoriesPage() {
-  const { data: categories = [], isLoading } = useQuery({
+  const { data: categories = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['categories'],
     queryFn: marketplaceService.getCategories,
   });
@@ -23,6 +24,10 @@ export function CategoriesPage() {
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading ? (
           Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-32 w-full" />)
+        ) : isError ? (
+          <div className="col-span-full">
+            <ErrorState message="Unable to load categories." onRetry={() => refetch()} />
+          </div>
         ) : categories.length > 0 ? (
           categories.map((cat) => (
             <Link

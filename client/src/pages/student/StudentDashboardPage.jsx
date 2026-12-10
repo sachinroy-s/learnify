@@ -6,11 +6,12 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function StudentDashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data: enrollments = [], isLoading } = useQuery({
+  const { data: enrollments = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['student', 'my-learning'],
     queryFn: studentService.getMyLearning,
   });
@@ -26,6 +27,10 @@ export function StudentDashboardPage() {
         <Skeleton className="h-64" />
       </div>
     );
+  }
+
+  if (isError) {
+    return <ErrorState message="Unable to load your enrolled courses." onRetry={() => refetch()} />;
   }
 
   const completedCount = enrollments.filter((e) => e.progress?.completionPercentage === 100).length;

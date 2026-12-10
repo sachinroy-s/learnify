@@ -5,11 +5,12 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 export function AdminApplicationsPage() {
   const queryClient = useQueryClient();
 
-  const { data: applications = [], isLoading } = useQuery({
+  const { data: applications = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', 'applications'],
     queryFn: () => adminService.getApplications(),
   });
@@ -24,6 +25,14 @@ export function AdminApplicationsPage() {
   });
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (isError) {
+    return (
+      <ErrorState
+        message="Unable to load instructor applications."
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

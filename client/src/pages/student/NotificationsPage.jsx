@@ -3,10 +3,12 @@ import { Bell, CheckCheck } from 'lucide-react';
 import { studentService } from '@/services/student.service';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { Skeleton } from '@/components/common/LoadingSkeleton';
 
 export function NotificationsPage() {
   const queryClient = useQueryClient();
-  const { data } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: studentService.getNotifications,
   });
@@ -15,6 +17,9 @@ export function NotificationsPage() {
     mutationFn: studentService.markAllNotificationsRead,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
+
+  if (isLoading) return <Skeleton className="h-48 w-full" />;
+  if (isError) return <ErrorState message="Unable to load notifications." onRetry={() => refetch()} />;
 
   const notifications = data?.notifications || [];
 

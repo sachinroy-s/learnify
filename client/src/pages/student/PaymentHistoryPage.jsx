@@ -3,12 +3,17 @@ import { paymentService } from '@/services/payment.service';
 import { formatINR } from '@/utils/formatters';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { Skeleton } from '@/components/common/LoadingSkeleton';
 
 export function PaymentHistoryPage() {
-  const { data: payments = [] } = useQuery({
+  const { data: payments = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['student', 'payments'],
     queryFn: paymentService.getMyPayments,
   });
+
+  if (isLoading) return <Skeleton className="h-48 w-full" />;
+  if (isError) return <ErrorState message="Unable to load payment history." onRetry={() => refetch()} />;
 
   return (
     <div className="space-y-6">

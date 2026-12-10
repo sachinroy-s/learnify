@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
 
 const STATUS_BADGE = {
   draft: 'default',
@@ -22,7 +23,7 @@ const STATUS_BADGE = {
 export function InstructorCoursesPage() {
   const queryClient = useQueryClient();
 
-  const { data: courses = [], isLoading } = useQuery({
+  const { data: courses = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['instructor', 'courses'],
     queryFn: instructorService.getMyCourses,
   });
@@ -58,6 +59,8 @@ export function InstructorCoursesPage() {
 
       {isLoading ? (
         <Skeleton className="h-64 w-full" />
+      ) : isError ? (
+        <ErrorState message="Unable to load your courses." onRetry={() => refetch()} />
       ) : courses.length > 0 ? (
         <div className="overflow-x-auto rounded-lg border border-[#E5E7EB] bg-white">
           <table className="w-full text-left text-sm">

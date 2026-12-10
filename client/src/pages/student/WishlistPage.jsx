@@ -4,11 +4,13 @@ import { toast } from 'sonner';
 import { studentService } from '@/services/student.service';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { Skeleton } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
 
 export function WishlistPage() {
   const queryClient = useQueryClient();
-  const { data: wishlist = [] } = useQuery({
+  const { data: wishlist = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['student', 'wishlist'],
     queryFn: studentService.getWishlist,
   });
@@ -20,6 +22,9 @@ export function WishlistPage() {
       queryClient.invalidateQueries({ queryKey: ['student', 'wishlist'] });
     },
   });
+
+  if (isLoading) return <Skeleton className="h-64 w-full" />;
+  if (isError) return <ErrorState message="Unable to load your wishlist." onRetry={() => refetch()} />;
 
   return (
     <div className="space-y-6">
