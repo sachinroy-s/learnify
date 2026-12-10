@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import { requireRole, verifyJWT } from '../../middleware/auth.middleware.js';
+import {
+  youtubeImportDailyLimiter,
+  youtubeImportMinuteLimiter,
+} from '../../middleware/rateLimit.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as courseController from './course.controller.js';
 import { createCourseSchema, importYouTubeCourseSchema, updateCourseSchema } from './course.validator.js';
@@ -78,6 +82,8 @@ router.post(
   '/instructor/import-youtube',
   verifyJWT,
   requireRole('teacher'),
+  youtubeImportMinuteLimiter,
+  youtubeImportDailyLimiter,
   validate(importYouTubeCourseSchema),
   courseController.importYouTubeCourse
 );
