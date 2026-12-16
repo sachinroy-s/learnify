@@ -107,7 +107,7 @@ cd client && npm run dev
 
 ## Demo Accounts & Payments
 - **Demo Accounts:** Seeded by `npm run seed`, with emails and passwords stored in `server/.env` (never shown on the login page or included in the frontend bundle). On `/login`, select **Student**, **Teacher**, or **Admin** and enter the email and password.
-- **Demo Payments:** `PAYMENT_PROVIDER=mock` is enabled by default. Paid demo courses use `/checkout/:courseId` (**Demo payments only, no real money**).
+- **Demo Payments:** `PAYMENT_PROVIDER=mock` is enabled by default. Paid demo courses use `/checkout/:courseId` (**Demo payments only, no real money**). When Razorpay test mode is enabled (`PAYMENT_PROVIDER=razorpay`), orders use `POST /api/v1/payments/razorpay/order`, `POST /api/v1/payments/razorpay/verify`, and webhook events at `/api/v1/payments/webhook`.
 
 ## Built-In Courses (`npm run seed:courses`)
 - **5 Free Curated YouTube Courses** (with full credit to the original YouTube creators):

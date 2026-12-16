@@ -11,9 +11,22 @@ import { Payment } from './payment.model.js';
 
 const PLATFORM_COMMISSION_RATE = 0.3;
 
+function safeTimingEqual(expected, actual) {
+  if (typeof expected !== 'string' || typeof actual !== 'string' || !expected || !actual) {
+    return false;
+  }
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const actualBuf = Buffer.from(actual, 'utf8');
+  if (expectedBuf.length !== actualBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
 export function verifyRazorpaySignature(orderId, paymentId, signature, secret = env.RAZORPAY_KEY_SECRET) {
+  if (!secret) return false;
   const expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
-  return expected === signature;
+  return safeTimingEqual(expected, signature);
 }
 
 async function validatePaidPurchase(studentId, courseId, userRole) {
@@ -201,19 +214,27 @@ export async function handleRazorpayWebhook(rawBody, signatureHeader) {
     .update(rawBody)
     .digest('hex');
 
-  if (expected !== signatureHeader) {
+  if (!safeTimingEqual(expected, signatureHeader)) {
     throw new AppError('Invalid webhook signature', 400, 'INVALID_WEBHOOK_SIGNATURE');
   }
 
   const event = JSON.parse(rawBody.toString('utf8'));
-  const entity = event?.payload?.payment?.entity;
+  const paymentEntity = event?.payload?.payment?.entity;
+  const orderEntity = event?.payload?.order?.entity;
 
-  if (event.event === 'payment.captured' && entity?.order_id) {
-    await fulfillPayment({ orderId: entity.order_id, paymentId: entity.id });
-  } else if (event.event === 'payment.failed' && entity?.order_id) {
+  if (event.event === 'payment.captured' || event.event === 'order.paid') {
+    const orderId = orderEntity?.id || paymentEntity?.order_id;
+    if (!orderId) return;
+    const existingPayment = await Payment.findOne({ providerOrderId: orderId });
+    if (!existingPayment) return;
+    await fulfillPayment({
+      orderId,
+      paymentId: paymentEntity?.id || `rzp_order_${orderId}`,
+    });
+  } else if (event.event === 'payment.failed' && paymentEntity?.order_id) {
     await Payment.findOneAndUpdate(
-      { providerOrderId: entity.order_id, paymentStatus: 'created' },
-      { paymentStatus: 'failed', failureReason: entity.error_description || 'Payment failed' }
+      { providerOrderId: paymentEntity.order_id, paymentStatus: 'created' },
+      { paymentStatus: 'failed', failureReason: paymentEntity.error_description || 'Payment failed' }
     );
   }
 }

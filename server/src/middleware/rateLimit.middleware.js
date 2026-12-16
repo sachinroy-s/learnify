@@ -82,3 +82,31 @@ export const lessonProgressLimiter = rateLimit({
     code: 'PROGRESS_RATE_LIMITED',
   },
 });
+
+export const razorpayOrderLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 5,
+  keyGenerator: userKeyGenerator,
+  validate: false,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many payment order attempts, please wait a minute.',
+    code: 'PAYMENT_ORDER_RATE_LIMITED',
+  },
+});
+
+export const razorpayVerifyLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  keyGenerator: userKeyGenerator,
+  validate: false,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many payment verification attempts, please wait a minute.',
+    code: 'PAYMENT_VERIFY_RATE_LIMITED',
+  },
+});

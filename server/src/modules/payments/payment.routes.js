@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { requireRole, verifyJWT } from '../../middleware/auth.middleware.js';
-import { pdfDownloadLimiter } from '../../middleware/rateLimit.middleware.js';
+import {
+  pdfDownloadLimiter,
+  razorpayOrderLimiter,
+  razorpayVerifyLimiter,
+} from '../../middleware/rateLimit.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as paymentController from './payment.controller.js';
 
@@ -36,12 +40,14 @@ router.post(
 router.post(
   '/razorpay/order',
   requireRole('student'),
+  razorpayOrderLimiter,
   validate(paymentController.createOrderSchema),
   paymentController.createOrder
 );
 router.post(
   '/razorpay/verify',
   requireRole('student'),
+  razorpayVerifyLimiter,
   validate(paymentController.verifyPaymentSchema),
   paymentController.verifyPayment
 );

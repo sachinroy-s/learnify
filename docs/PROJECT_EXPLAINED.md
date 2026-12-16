@@ -101,7 +101,7 @@ Learnify is an online learning website built with the MERN stack (MongoDB, Expre
 
 1. **Payments are mocked (`PAYMENT_PROVIDER=mock`):**
    - *Limitation:* No real payment gateway transaction happens right now.
-   - *Improvement:* Enable Razorpay test keys in `.env` and add end-to-end automated tests for the Razorpay webhook signature flow.
+   - *Improvement:* Enable Razorpay test keys in `.env` and test the live `/api/v1/payments/webhook` endpoint with Razorpay's webhook simulator.
 2. **Paid demo courses use placeholder videos (`REPLACE_ME`):**
    - *Limitation:* The 7 paid demo courses show `"Video coming soon"` in the player because they don't have real hosted videos.
    - *Improvement:* Upload sample educational clips to Cloudinary (or S3 + CloudFront) and replace the `REPLACE_ME` IDs.

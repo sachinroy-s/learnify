@@ -13,6 +13,7 @@ const mockUsers = [
 const mockCourses = [
   { _id: 'free_1', title: 'Free Course', instructor: 'teacher_1', status: 'published', price: 0, discountPrice: null },
   { _id: 'paid_1', title: 'Paid Course', instructor: 'teacher_1', status: 'published', price: 1000, discountPrice: null },
+  { _id: 'draft_1', title: 'Draft Course', instructor: 'teacher_1', status: 'draft', price: 500, discountPrice: null },
 ];
 
 const mockLessons = [
@@ -85,6 +86,19 @@ vi.mock('../src/modules/notifications/notification.model.js', () => ({
   Notification: { create: vi.fn(async (d) => d) },
 }));
 
+vi.mock('../src/config/razorpay.js', () => ({
+  isRazorpayConfigured: vi.fn(() => true),
+  getRazorpay: vi.fn(() => ({
+    orders: {
+      create: vi.fn(async ({ amount, currency }) => ({
+        id: 'order_mock_rzp_1',
+        amount,
+        currency,
+      })),
+    },
+  })),
+}));
+
 vi.mock('../src/modules/payments/payment.model.js', () => ({
   Payment: {
     create: vi.fn(async (data) => {
@@ -96,6 +110,15 @@ vi.mock('../src/modules/payments/payment.model.js', () => ({
     findOne: vi.fn(async ({ providerOrderId }) =>
       mockPayments.find((p) => p.providerOrderId === providerOrderId) || null
     ),
+    findOneAndUpdate: vi.fn(async (filter, update) => {
+      const doc = mockPayments.find(
+        (p) =>
+          p.providerOrderId === filter.providerOrderId &&
+          (!filter.paymentStatus || p.paymentStatus === filter.paymentStatus)
+      );
+      if (doc && update) Object.assign(doc, update);
+      return doc || null;
+    }),
   },
 }));
 
@@ -248,5 +271,141 @@ describe('Student Enrollment, Mock Checkout, Protected Playback & Razorpay Payme
     expect(mockPayments[0].paymentStatus).toBe('paid');
     expect(mockPayments[0].instructorEarnings).toBe(700);
     expect(mockEnrollments).toHaveLength(1);
+  });
+
+  it('rejects /razorpay/order for free, unpublished, own, teacher, admin, and already-enrolled requests', async () => {
+    const prevProvider = env.PAYMENT_PROVIDER;
+    env.PAYMENT_PROVIDER = 'razorpay';
+    try {
+      const freeRes = await request(app)
+        .post('/api/v1/payments/razorpay/order')
+        .set('Cookie', cookieFor(mockUsers[0]))
+        .send({ courseId: 'free_1' });
+      expect(freeRes.status).toBe(400);
+
+      const draftRes = await request(app)
+        .post('/api/v1/payments/razorpay/order')
+        .set('Cookie', cookieFor(mockUsers[0]))
+        .send({ courseId: 'draft_1' });
+      expect(draftRes.status).toBe(404);
+
+      const teacherRes = await request(app)
+        .post('/api/v1/payments/razorpay/order')
+        .set('Cookie', cookieFor(mockUsers[2]))
+        .send({ courseId: 'paid_1' });
+      expect(teacherRes.status).toBe(403);
+
+      const adminRes = await request(app)
+        .post('/api/v1/payments/razorpay/order')
+        .set('Cookie', cookieFor(mockUsers[1]))
+        .send({ courseId: 'paid_1' });
+      expect(adminRes.status).toBe(403);
+
+      mockEnrollments.push({ student: 'stud_1', course: 'paid_1', enrollmentStatus: 'active' });
+      const enrolledRes = await request(app)
+        .post('/api/v1/payments/razorpay/order')
+        .set('Cookie', cookieFor(mockUsers[0]))
+        .send({ courseId: 'paid_1' });
+      expect(enrolledRes.status).toBe(409);
+    } finally {
+      env.PAYMENT_PROVIDER = prevProvider;
+    }
+  });
+
+  it('rejects wrong-length signature cleanly and makes double /razorpay/verify idempotent', async () => {
+    const wrongLen = await request(app)
+      .post('/api/v1/payments/razorpay/verify')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({
+        razorpay_order_id: 'order_test_123',
+        razorpay_payment_id: 'pay_test_456',
+        razorpay_signature: 'short',
+      });
+    expect(wrongLen.status).toBe(400);
+    expect(wrongLen.body.code).toBe('INVALID_SIGNATURE');
+
+    mockPayments[0].paymentStatus = 'created';
+    const validSig = crypto
+      .createHmac('sha256', env.RAZORPAY_KEY_SECRET)
+      .update('order_test_123|pay_test_456')
+      .digest('hex');
+
+    const v1 = await request(app)
+      .post('/api/v1/payments/razorpay/verify')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({
+        razorpay_order_id: 'order_test_123',
+        razorpay_payment_id: 'pay_test_456',
+        razorpay_signature: validSig,
+      });
+    expect(v1.status).toBe(200);
+    expect(v1.body.data.alreadyFulfilled).toBe(false);
+    expect(mockEnrollments).toHaveLength(1);
+
+    const v2 = await request(app)
+      .post('/api/v1/payments/razorpay/verify')
+      .set('Cookie', cookieFor(mockUsers[0]))
+      .send({
+        razorpay_order_id: 'order_test_123',
+        razorpay_payment_id: 'pay_test_456',
+        razorpay_signature: validSig,
+      });
+    expect(v2.status).toBe(200);
+    expect(v2.body.data.alreadyFulfilled).toBe(true);
+    expect(mockEnrollments).toHaveLength(1);
+  });
+
+  it('rejects bad webhook signature with 400, fulfills order.paid once, and ignores unknown orders', async () => {
+    const prevWebhookSecret = env.RAZORPAY_WEBHOOK_SECRET;
+    env.RAZORPAY_WEBHOOK_SECRET = 'whsec_test_secret_123';
+    try {
+      const badWebhook = await request(app)
+        .post('/api/v1/payments/webhook')
+        .set('Content-Type', 'application/json')
+        .set('x-razorpay-signature', 'bad_signature')
+        .send(JSON.stringify({ event: 'order.paid', payload: { order: { entity: { id: 'order_test_123' } } } }));
+      expect(badWebhook.status).toBe(400);
+      expect(badWebhook.body.code).toBe('INVALID_WEBHOOK_SIGNATURE');
+
+      mockPayments[0].paymentStatus = 'created';
+      const orderPaidBody = JSON.stringify({
+        event: 'order.paid',
+        payload: {
+          order: { entity: { id: 'order_test_123' } },
+          payment: { entity: { id: 'pay_webhook_1', order_id: 'order_test_123' } },
+        },
+      });
+      const validWebhookSig = crypto
+        .createHmac('sha256', env.RAZORPAY_WEBHOOK_SECRET)
+        .update(orderPaidBody)
+        .digest('hex');
+
+      const okWebhook = await request(app)
+        .post('/api/v1/payments/webhook')
+        .set('Content-Type', 'application/json')
+        .set('x-razorpay-signature', validWebhookSig)
+        .send(orderPaidBody);
+      expect(okWebhook.status).toBe(200);
+      expect(mockPayments[0].paymentStatus).toBe('paid');
+      expect(mockEnrollments).toHaveLength(1);
+
+      const unknownBody = JSON.stringify({
+        event: 'order.paid',
+        payload: { order: { entity: { id: 'order_unknown_999' } } },
+      });
+      const unknownSig = crypto
+        .createHmac('sha256', env.RAZORPAY_WEBHOOK_SECRET)
+        .update(unknownBody)
+        .digest('hex');
+      const unknownRes = await request(app)
+        .post('/api/v1/payments/webhook')
+        .set('Content-Type', 'application/json')
+        .set('x-razorpay-signature', unknownSig)
+        .send(unknownBody);
+      expect(unknownRes.status).toBe(200);
+      expect(mockEnrollments).toHaveLength(1);
+    } finally {
+      env.RAZORPAY_WEBHOOK_SECRET = prevWebhookSecret;
+    }
   });
 });
