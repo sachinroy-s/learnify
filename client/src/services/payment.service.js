@@ -20,6 +20,14 @@ export const paymentService = {
     const { data } = await apiClient.post('/payments/checkout/confirm', { paymentId });
     return data.data;
   },
+  async createRazorpayOrder(courseId) {
+    const { data } = await apiClient.post('/payments/razorpay/order', { courseId });
+    return data.data;
+  },
+  async verifyRazorpayPayment(payload) {
+    const { data } = await apiClient.post('/payments/razorpay/verify', payload);
+    return data.data;
+  },
   async createOrder(courseId) {
     const { data } = await apiClient.post('/payments/create-order', { courseId });
     return data.data;

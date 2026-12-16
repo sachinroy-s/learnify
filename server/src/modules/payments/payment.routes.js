@@ -33,6 +33,18 @@ router.post(
   validate(paymentController.verifyPaymentSchema),
   paymentController.verifyPayment
 );
+router.post(
+  '/razorpay/order',
+  requireRole('student'),
+  validate(paymentController.createOrderSchema),
+  paymentController.createOrder
+);
+router.post(
+  '/razorpay/verify',
+  requireRole('student'),
+  validate(paymentController.verifyPaymentSchema),
+  paymentController.verifyPayment
+);
 router.get('/my-payments', paymentController.getMyPayments);
 router.get(
   '/:id/receipt',
