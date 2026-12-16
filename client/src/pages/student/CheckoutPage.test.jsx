@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { CheckoutView } from './CheckoutPage.jsx';
+import {
+  CheckoutView,
+  createPaymentTimeoutController,
+  RAZORPAY_LOAD_TIMEOUT_MS,
+  RAZORPAY_TIMEOUT_MESSAGE,
+} from './CheckoutPage.jsx';
 
 const sampleCourse = {
   _id: 'course_1',
@@ -39,7 +44,15 @@ describe('CheckoutView (Razorpay Checkout)', () => {
     expect(htmlChecked).not.toMatch(/disabled=""[^>]*>Pay securely/);
   });
 
-  it('shows the failed state with reason and Try again button, and success/already-enrolled links', () => {
+  it('keeps Cancel enabled while paying and renders the failed state with Try again', () => {
+    const payingHtml = renderToStaticMarkup(
+      <MemoryRouter>
+        <CheckoutView course={sampleCourse} termsAccepted={true} status="paying" />
+      </MemoryRouter>
+    );
+    expect(payingHtml).toContain('Processing payment...');
+    expect(payingHtml).not.toMatch(/disabled=""[^>]*>Cancel/);
+
     const onPay = vi.fn();
     const failedHtml = renderToStaticMarkup(
       <MemoryRouter>
@@ -47,14 +60,14 @@ describe('CheckoutView (Razorpay Checkout)', () => {
           course={sampleCourse}
           termsAccepted={true}
           status="failed"
-          failureReason="Payment window was closed before completing payment."
+          failureReason={RAZORPAY_TIMEOUT_MESSAGE}
           onPay={onPay}
         />
       </MemoryRouter>
     );
 
     expect(failedHtml).toContain('Payment could not be completed');
-    expect(failedHtml).toContain('Payment window was closed before completing payment.');
+    expect(failedHtml).toContain(RAZORPAY_TIMEOUT_MESSAGE);
     expect(failedHtml).toContain('Try again');
 
     const enrolledHtml = renderToStaticMarkup(
@@ -72,5 +85,32 @@ describe('CheckoutView (Razorpay Checkout)', () => {
     );
     expect(successHtml).toContain('Start learning');
     expect(successHtml).toContain('/student/payments');
+  });
+
+  it('triggers timeout after 25 seconds when Razorpay does not become ready, and cancels cleanly when cleared', () => {
+    vi.useFakeTimers();
+    try {
+      expect(RAZORPAY_LOAD_TIMEOUT_MS).toBe(25000);
+
+      const onTimeout = vi.fn();
+      const ctrl = createPaymentTimeoutController({ onTimeout });
+
+      vi.advanceTimersByTime(24999);
+      expect(onTimeout).not.toHaveBeenCalled();
+      expect(ctrl.isSettled()).toBe(false);
+
+      vi.advanceTimersByTime(1);
+      expect(onTimeout).toHaveBeenCalledTimes(1);
+      expect(ctrl.isSettled()).toBe(true);
+
+      const onTimeoutCleared = vi.fn();
+      const ctrl2 = createPaymentTimeoutController({ onTimeout: onTimeoutCleared });
+      vi.advanceTimersByTime(5000);
+      ctrl2.clear();
+      vi.advanceTimersByTime(25000);
+      expect(onTimeoutCleared).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

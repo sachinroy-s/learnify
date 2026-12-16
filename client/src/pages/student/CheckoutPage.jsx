@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, CheckCircle2, Info, ShieldCheck, XCircle } from 'lucide-react';
@@ -9,6 +9,30 @@ import { formatINR } from '@/utils/formatters';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Skeleton } from '@/components/common/LoadingSkeleton';
+
+export const RAZORPAY_LOAD_TIMEOUT_MS = 25000;
+export const RAZORPAY_TIMEOUT_MESSAGE =
+  'The payment window did not load. Check your internet, turn off ad blockers and try again.';
+
+export function createPaymentTimeoutController({
+  onTimeout,
+  timeoutMs = RAZORPAY_LOAD_TIMEOUT_MS,
+}) {
+  let settled = false;
+  const timerId = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    onTimeout();
+  }, timeoutMs);
+
+  return {
+    isSettled: () => settled,
+    clear: () => {
+      settled = true;
+      clearTimeout(timerId);
+    },
+  };
+}
 
 export function CheckoutView({
   course,
@@ -181,7 +205,6 @@ export function CheckoutView({
             type="button"
             variant="outline"
             size="lg"
-            disabled={status === 'paying'}
             onClick={onCancel}
           >
             Cancel
@@ -197,6 +220,9 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const inFlightRef = useRef(false);
+  const rzpRef = useRef(null);
+  const timeoutCtrlRef = useRef(null);
+  const manualCloseRef = useRef(false);
 
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [status, setStatus] = useState('idle'); // idle | paying | success | failed
@@ -213,6 +239,40 @@ export function CheckoutPage() {
     queryFn: () => marketplaceService.getCourseById(courseId),
     enabled: Boolean(courseId),
   });
+
+  const closeActiveCheckout = useCallback(() => {
+    timeoutCtrlRef.current?.clear();
+    timeoutCtrlRef.current = null;
+    if (rzpRef.current && typeof rzpRef.current.close === 'function') {
+      manualCloseRef.current = true;
+      try {
+        rzpRef.current.close();
+      } catch {
+        // Ignore close errors
+      }
+    }
+    rzpRef.current = null;
+  }, []);
+
+  const resetCheckoutState = useCallback(() => {
+    closeActiveCheckout();
+    inFlightRef.current = false;
+    setStatus('idle');
+    setFailureReason('');
+  }, [closeActiveCheckout]);
+
+  useEffect(() => {
+    if (status !== 'paying') return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        resetCheckoutState();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [status, resetCheckoutState]);
+
+  useEffect(() => () => closeActiveCheckout(), [closeActiveCheckout]);
 
   if (isLoading) {
     return (
@@ -238,6 +298,9 @@ export function CheckoutPage() {
   }
 
   const markSuccess = () => {
+    timeoutCtrlRef.current?.clear();
+    timeoutCtrlRef.current = null;
+    rzpRef.current = null;
     inFlightRef.current = false;
     setStatus('success');
     setFailureReason('');
@@ -248,6 +311,7 @@ export function CheckoutPage() {
   };
 
   const markFailed = (reason) => {
+    closeActiveCheckout();
     inFlightRef.current = false;
     setStatus('failed');
     setFailureReason(reason || 'Payment was not completed. Please try again.');
@@ -256,6 +320,7 @@ export function CheckoutPage() {
   const handlePay = async () => {
     if (!termsAccepted || inFlightRef.current) return;
     inFlightRef.current = true;
+    manualCloseRef.current = false;
     setStatus('paying');
     setFailureReason('');
     setAlreadyEnrolled(false);
@@ -270,9 +335,18 @@ export function CheckoutPage() {
         return;
       }
 
+      const timeoutCtrl = createPaymentTimeoutController({
+        onTimeout: () => {
+          markFailed(RAZORPAY_TIMEOUT_MESSAGE);
+        },
+      });
+      timeoutCtrlRef.current = timeoutCtrl;
+
       const loaded = await loadRazorpayScript();
+      if (timeoutCtrl.isSettled()) return;
+
       if (!loaded || !window.Razorpay) {
-        markFailed('Unable to load Razorpay Checkout. Please check your connection and try again.');
+        markFailed(RAZORPAY_TIMEOUT_MESSAGE);
         return;
       }
 
@@ -285,6 +359,7 @@ export function CheckoutPage() {
         order_id: order.orderId,
         theme: { color: '#2563EB' },
         handler: async (response) => {
+          timeoutCtrl.clear();
           try {
             await paymentService.verifyRazorpayPayment({
               razorpay_order_id: response.razorpay_order_id,
@@ -296,32 +371,60 @@ export function CheckoutPage() {
             const msg =
               verifyErr.response?.data?.message ||
               'Payment verification failed. Please try again.';
+            console.error('Razorpay verify failed:', {
+              status: verifyErr.response?.status,
+              message: msg,
+            });
             markFailed(msg);
           }
         },
         modal: {
           ondismiss: () => {
+            if (manualCloseRef.current) {
+              manualCloseRef.current = false;
+              return;
+            }
             markFailed('Payment window was closed before completing payment.');
           },
         },
       });
 
-      rzp.on('payment.failed', (resp) => {
-        markFailed(resp?.error?.description || 'Payment failed in Razorpay test checkout.');
-      });
+      rzpRef.current = rzp;
+
+      if (typeof rzp.on === 'function') {
+        rzp.on('ready', () => {
+          timeoutCtrl.clear();
+        });
+        rzp.on('payment.failed', (resp) => {
+          timeoutCtrl.clear();
+          markFailed(resp?.error?.description || 'Payment failed in Razorpay test checkout.');
+        });
+      }
 
       rzp.open();
     } catch (err) {
+      timeoutCtrlRef.current?.clear();
       inFlightRef.current = false;
-      if (err.response?.status === 409 || err.response?.data?.code === 'ALREADY_ENROLLED') {
+      const errStatus = err.response?.status;
+      const errMsg = err.response?.data?.message || err.message || 'Unable to start payment';
+      console.error('Razorpay order failed:', { status: errStatus, message: errMsg });
+
+      if (errStatus === 409 || err.response?.data?.code === 'ALREADY_ENROLLED') {
         setStatus('idle');
         setAlreadyEnrolled(true);
         return;
       }
-      const msg = err.response?.data?.message || err.message || 'Unable to start payment';
-      markFailed(msg);
-      toast.error(msg);
+      markFailed(errMsg);
+      toast.error(errMsg);
     }
+  };
+
+  const handleCancel = () => {
+    if (status === 'paying') {
+      resetCheckoutState();
+      return;
+    }
+    navigate(`/courses/${course.slug}`);
   };
 
   return (
@@ -334,7 +437,7 @@ export function CheckoutPage() {
         failureReason={failureReason}
         alreadyEnrolled={alreadyEnrolled}
         onPay={handlePay}
-        onCancel={() => navigate(`/courses/${course.slug}`)}
+        onCancel={handleCancel}
       />
     </div>
   );
